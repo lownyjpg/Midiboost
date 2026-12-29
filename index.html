@@ -51,6 +51,11 @@
         <div class="sample-selection-info"><span id="selectionStart">Start: 0:00.00</span><span id="selectionEnd">End: 0:00.00</span><span id="selectionLength">Length: —</span></div>
         <div class="sample-status" id="sampleStatus">Drag across the waveform to choose the section you want to analyze.</div>
       </section>
+      <section class="sample-midi-panel panel">
+        <div class="panel-heading piano-heading"><div><h2>Extracted MIDI</h2><p class="sample-subtitle">Independent piano roll · edit detected notes without changing the composition</p></div><div class="editor-tools"><span class="tool-label">ZOOM</span><button class="icon-button" id="sampleZoomOut">−</button><button class="icon-button" id="sampleZoomIn">+</button><button class="button button-secondary" id="clearSampleMidi">Clear notes</button></div></div>
+        <div class="sample-midi-info"><span id="sampleMidiCount">0 NOTES</span><span>Drag notes to move · right-click to delete · click empty space to add</span></div>
+        <div class="roll-wrap sample-midi-roll"><div class="piano-keys" id="samplePianoKeys"></div><div class="roll-scroll" id="sampleRollScroll"><div class="roll-content" id="sampleRollContent"><div class="bar-ruler" id="sampleBarRuler"></div><div class="note-grid" id="sampleNoteGrid"></div></div></div></div>
+      </section>
       <section class="chords-panel panel"><div class="panel-heading compact"><div><p class="eyebrow">03 / PROGRESSION</p><h2>Chord progression</h2></div><span class="panel-note" id="chordCount">0 CHORDS</span></div><div class="chord-list" id="chordList"><div class="empty-state">Your generated chords will appear here.</div></div></section>
       <footer><span id="statusMessage">MidiBoost <span class="muted">— MIDI Generator Boost</span></span></footer>
     </main>
