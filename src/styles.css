@@ -74,3 +74,7 @@ body{min-width:0;overflow-x:hidden}
 .sample-midi-roll .sample-note-cell:hover{background:#b8eaff}
 .sample-midi-panel .button{font-size:9px;padding:7px 10px}
 @media(max-width:700px){.sample-midi-info{flex-direction:column;gap:5px}}
+
+.sample-midi-play{white-space:nowrap}
+.sample-midi-play:disabled{opacity:.35;cursor:not-allowed}
+.sample-midi-panel .editor-tools{flex-wrap:wrap}
