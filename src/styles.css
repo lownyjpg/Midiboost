@@ -175,3 +175,24 @@ footer{color:#9b9285}
   .knob-indicator{transform-origin:50% 19px}
   .knob-value{min-width:38px;font-size:10px}
 }
+
+
+/* Compact manual tempo entry next to the BPM dial. */
+.bpm-manual{
+  width:58px!important;height:27px!important;padding:0 5px!important;
+  text-align:center;font-size:11px!important;font-weight:700;
+  font-variant-numeric:tabular-nums;color:#f0d1a3!important;
+  border-color:#71614b!important;background:#211f1c!important;
+}
+.bpm-manual:focus{outline:none;border-color:var(--mb-accent)!important;box-shadow:0 0 0 2px #d3a76a22!important}
+.knob-field:has(.bpm-manual) .knob-control{gap:8px}
+@media(max-width:1050px){
+  .workspace{padding:22px 22px 16px}
+  .topbar{height:52px;padding:0 22px}
+  .heading-row{margin-bottom:17px}
+  .generator-panel{padding:16px 18px 13px}
+  .piano-panel{padding:15px 16px 0}
+  .roll-wrap,.piano-keys,.roll-scroll{height:280px}
+  .piano-keys{height:280px}
+  .piano-key{flex-basis:23px}
+}
