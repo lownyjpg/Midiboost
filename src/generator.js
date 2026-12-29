@@ -65,9 +65,19 @@
       });
       if (settings.includeBass) {
         const bassPitch = 48 + ((root + scale[degree]) % 12);
-        notes.push({ pitch: bassPitch, start, duration: Math.min(duration, 3.8), velocity: 105, track: "bass" });
-        if (settings.genre === "Drum & Bass" || settings.genre === "Hybrid Trap" || settings.genre === "Future Bass") {
-          notes.push({ pitch: bassPitch, start: start + 2, duration: 1.5, velocity: 82, track: "bass" });
+        const rhythmicBass = ["Drum & Bass", "Hybrid Trap", "Future Bass"].includes(settings.genre);
+        for (let offset = 0; offset < duration; offset += 4) {
+          const remaining = duration - offset;
+          notes.push({
+            pitch: bassPitch,
+            start: start + offset,
+            duration: rhythmicBass ? Math.min(1.75, remaining) : Math.min(3.8, remaining),
+            velocity: 105,
+            track: "bass"
+          });
+          if (rhythmicBass && remaining > 2) {
+            notes.push({ pitch: bassPitch, start: start + offset + 2, duration: Math.min(1.5, remaining - 2), velocity: 82, track: "bass" });
+          }
         }
       }
     });
