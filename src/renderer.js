@@ -129,7 +129,7 @@ function renderRoll() {
         block.setPointerCapture(event.pointerId);
         const onMove = moveEvent => {
           const rawDelta = (moveEvent.clientX - startX) / (cellWidth * 4);
-          const dx = resizing ? quantizeBeat(rawDelta) : Math.round(rawDelta * 100) / 100;
+          const dx = quantizeBeat(rawDelta);
           const dy = Math.round((moveEvent.clientY - startY) / 23);
           if (resizing) {
             const length = Math.max(0.25, Math.min(Math.max(0.25, project.bars * 4 - original.start), original.duration + dx));
@@ -149,7 +149,7 @@ function renderRoll() {
             const dx = quantizeBeat(rawDelta);
             note.duration = Math.max(0.25, Math.min(Math.max(0.25, project.bars * 4 - original.start), original.duration + dx));
           } else {
-            const dx = Math.round(rawDelta * 100) / 100;
+            const dx = quantizeBeat(rawDelta);
             const dy = Math.round((upEvent.clientY - startY) / 23);
             note.start = Math.max(0, Math.min(project.bars * 4 - original.duration, original.start + dx));
             note.pitch = Math.max(12, Math.min(96, original.pitch - dy));
