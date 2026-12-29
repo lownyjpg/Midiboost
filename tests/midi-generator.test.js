@@ -48,6 +48,15 @@ test("generated notes stay inside each track's visible register", () => {
     assert.ok(note.duration > 0);
     assert.ok(note.start >= 0);
   }
+  const bassNotes = project.notes.filter(note => note.track === "bass").sort((a,b) => a.pitch - b.pitch || a.start - b.start);
+  for (let i = 1; i < bassNotes.length; i++) {
+    const previous = bassNotes[i - 1];
+    const current = bassNotes[i];
+    if (previous.pitch === current.pitch) {
+      assert.ok(current.start >= previous.start + previous.duration,
+        "bass notes on the same pitch must not overlap");
+    }
+  }
   assert.equal(project.bars, 8);
   assert.equal(project.bpm, 150);
 });
