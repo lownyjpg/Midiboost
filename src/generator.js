@@ -71,39 +71,73 @@
       if (settings.includeChords) pitches.forEach((pitch, voice) => {
         notes.push({ pitch, start, duration, velocity: 82 - voice * 4, track: "chords" });
       });
-      if (settings.includeBass) {
+      if (settings.includeBass && settings.bassMode !== "Hard") {
+        // Basic keeps the original, restrained root-note bass behavior.
         const bassPitch = 48 + ((root + scale[degree]) % 12);
         const reggaeton = settings.genre === "Reggaeton";
         const rhythmicBass = ["Drum & Bass", "Hybrid Trap", "Future Bass"].includes(settings.genre);
         for (let offset = 0; offset < duration; offset += 4) {
           const remaining = duration - offset;
           if (reggaeton) {
-            // Dembow-inspired syncopation: downbeat plus offbeat accents.
             [0, 1.5, 2.5].forEach((beatOffset, hit) => {
               if (beatOffset >= remaining) return;
-              notes.push({
-                pitch: bassPitch,
-                start: start + offset + beatOffset,
+              notes.push({ pitch: bassPitch, start: start + offset + beatOffset,
                 duration: Math.min(hit === 0 ? 1.1 : 0.7, remaining - beatOffset),
-                velocity: hit === 0 ? 108 : hit === 1 ? 88 : 96,
-                track: "bass"
-              });
+                velocity: hit === 0 ? 108 : hit === 1 ? 88 : 96, track: "bass" });
             });
           } else {
-            notes.push({
-              pitch: bassPitch,
-              start: start + offset,
+            notes.push({ pitch: bassPitch, start: start + offset,
               duration: rhythmicBass ? Math.min(1.75, remaining) : Math.min(3.8, remaining),
-              velocity: 105,
-              track: "bass"
-            });
+              velocity: 105, track: "bass" });
             if (rhythmicBass && remaining > 2) {
-              notes.push({ pitch: bassPitch, start: start + offset + 2, duration: Math.min(1.5, remaining - 2), velocity: 82, track: "bass" });
+              notes.push({ pitch: bassPitch, start: start + offset + 2,
+                duration: Math.min(1.5, remaining - 2), velocity: 82, track: "bass" });
             }
           }
         }
       }
     });
+
+    if (settings.includeBass && settings.bassMode === "Hard") {
+      // Genre-aware bass phrases: syncopation, octave/fifth jumps and scale passing notes.
+      const genrePatterns = {
+        "Drum & Bass": [0, 0.75, 1.5, 2, 2.75, 3.5],
+        "Hybrid Trap": [0, 1.5, 2.5, 3.25],
+        "Future Bass": [0, 1, 2.5, 3.5],
+        "Dubstep": [0, 1.75, 2.5, 3.5],
+        "Melodic Dubstep": [0, 1, 2.5, 3.25],
+        "Phonk": [0, 1.5, 2, 3.25],
+        "Bass House": [0, 0.75, 1.5, 2.5, 3.5],
+        "House": [0, 1, 2, 3],
+        "Trap": [0, 1.5, 2.5, 3.25],
+        "Reggaeton": [0, 1.5, 2.5, 3.5]
+      };
+      const pattern = genrePatterns[settings.genre] || [0, 1.5, 2.5, 3.5];
+      const totalBars = bars;
+      for (let bar = 0; bar < totalBars; bar++) {
+        const chordIndex = Math.min(3, Math.floor(bar / barsPerChord));
+        const degree = progression[chordIndex];
+        const chordRoot = (root + scale[degree]) % 12;
+        const barStart = bar * 4;
+        pattern.forEach((beatOffset, hit) => {
+          const position = barStart + beatOffset;
+          if (position >= bars * 4) return;
+          const choice = hit % 4;
+          let pitch = 36 + chordRoot;
+          if (choice === 1) pitch += 7;
+          else if (choice === 2) pitch += 12;
+          else if (choice === 3) {
+            const nextDegree = (degree + (beatOffset > 3 ? 1 : 6)) % scale.length;
+            pitch = 36 + ((root + scale[nextDegree]) % 12);
+          }
+          const beatLength = beatOffset % 1 === 0 ? 0.82 : 0.48;
+          const nextHit = pattern[hit + 1];
+          const duration = Math.min(beatLength, nextHit === undefined ? 4 - beatOffset : nextHit - beatOffset);
+          notes.push({ pitch, start: position, duration: Math.max(0.25, duration),
+            velocity: hit === 0 ? 112 : hit % 2 === 0 ? 94 : 82, track: "bass" });
+        });
+      }
+    }
 
     if (settings.includeMelody) {
       const totalBeats = bars * 4;
