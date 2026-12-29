@@ -89,7 +89,7 @@ function renderChords() {
     const title = document.createElement("strong");
     const detail = document.createElement("span");
     title.textContent = chord.name;
-    detail.textContent = "BAR " + (index + 1);
+    detail.textContent = "BAR " + (chord.start / 4 + 1) + " · " + (chord.duration / 4) + " BARS";
     card.append(title, detail);
     list.appendChild(card);
   });
