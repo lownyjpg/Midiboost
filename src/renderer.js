@@ -7,6 +7,7 @@ let audioContext = null;
 let playTimer = null;
 let activeOscillators = [];
 let remainingOscillators = 0;
+let loopEnabled = false;
 
 const TRACKS = { chords: "Chords", melody: "Melody", bass: "Bassline" };
 const ROW_TOP = 84;
@@ -232,30 +233,29 @@ async function exportMidi() {
   else if (result && result.message) setStatus("Export error: " + result.message);
 }
 
-async function preview() {
-  if (activeOscillators.length && audioContext) {
-    if (audioContext.state === "running") {
-      await audioContext.suspend();
-      $("playBtn").textContent = "▶";
-      setStatus("Preview paused");
-    } else if (audioContext.state === "suspended") {
-      await audioContext.resume();
-      $("playBtn").textContent = "Ⅱ";
-      setStatus("Playing basic preview");
-    }
-    return;
-  }
-  if (!project.notes.length) return;
-  const AudioContext = window.AudioContext || window.webkitAudioContext;
-  if (!AudioContext) return;
-  audioContext = audioContext || new AudioContext();
+function startPlaybackCycle() {
+  if (!project.notes.length || !audioContext) return;
   const now = audioContext.currentTime + 0.05;
-  remainingOscillators = project.notes.length;
+  const cycleDuration = project.bars * 4 * 60 / project.bpm;
+  remainingOscillators = project.notes.length + 1;
+
+  const finishVoice = () => {
+    remainingOscillators = Math.max(0, remainingOscillators - 1);
+    if (remainingOscillators !== 0) return;
+    activeOscillators = [];
+    if (loopEnabled) {
+      startPlaybackCycle();
+    } else {
+      $("playBtn").textContent = "▶";
+      setStatus("Preview finished");
+    }
+  };
+
   project.notes.forEach(note => {
     const osc = audioContext.createOscillator();
     const gain = audioContext.createGain();
     const start = now + note.start * 60 / project.bpm;
-    const end = start + note.duration * 60 / project.bpm;
+    const end = Math.min(now + cycleDuration, start + note.duration * 60 / project.bpm);
     osc.type = "triangle";
     osc.frequency.value = 440 * Math.pow(2, (note.pitch - 69) / 12);
     gain.gain.setValueAtTime(0.0001, start);
@@ -265,18 +265,40 @@ async function preview() {
     gain.connect(audioContext.destination);
     osc.start(start);
     osc.stop(end + 0.13);
-    osc.onended = () => {
-      remainingOscillators = Math.max(0, remainingOscillators - 1);
-      if (remainingOscillators === 0) {
-        activeOscillators = [];
-        $("playBtn").textContent = "▶";
-        setStatus("Preview finished");
-      }
-    };
+    osc.onended = finishVoice;
     activeOscillators.push(osc);
   });
+
+  // A silent clock keeps each loop aligned to the full bar length,
+  // even when the last musical note ends early.
+  const clock = audioContext.createOscillator();
+  clock.onended = finishVoice;
+  clock.start(now);
+  clock.stop(now + cycleDuration + 0.14);
+  activeOscillators.push(clock);
+}
+
+async function preview() {
+  if (activeOscillators.length && audioContext) {
+    if (audioContext.state === "running") {
+      await audioContext.suspend();
+      $("playBtn").textContent = "▶";
+      setStatus("Preview paused");
+    } else if (audioContext.state === "suspended") {
+      await audioContext.resume();
+      $("playBtn").textContent = "Ⅱ";
+      setStatus(loopEnabled ? "Playing · Loop enabled" : "Playing basic preview");
+    }
+    return;
+  }
+  if (!project.notes.length) return;
+  const AudioContext = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContext) return;
+  audioContext = audioContext || new AudioContext();
+  await audioContext.resume();
+  startPlaybackCycle();
   $("playBtn").textContent = "Ⅱ";
-  setStatus("Playing basic preview");
+  setStatus(loopEnabled ? "Playing · Loop enabled" : "Playing basic preview");
   clearTimeout(playTimer);
 }
 
@@ -294,6 +316,12 @@ document.querySelectorAll(".track-tab").forEach(tab => {
   });
 });
 $("playBtn").addEventListener("click", preview);
+$("loopBtn").addEventListener("click", () => {
+  loopEnabled = !loopEnabled;
+  $("loopBtn").classList.toggle("active", loopEnabled);
+  $("loopBtn").setAttribute("aria-pressed", String(loopEnabled));
+  setStatus(loopEnabled ? "Loop enabled" : "Loop disabled");
+});
 document.addEventListener("keydown", event => {
   if (event.code !== "Space" || event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
   const target = event.target;
