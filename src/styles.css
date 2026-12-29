@@ -15,3 +15,13 @@ body{min-width:0;overflow-x:hidden}
 .bar-ruler{grid-auto-flow:unset;grid-auto-columns:unset}
 .note-grid{min-width:0}
 @media(max-width:700px){.topbar{padding:0 16px}.topbar-center{display:none}.workspace{padding:22px 14px}.heading-row{gap:12px;align-items:flex-start}.heading-row h1{font-size:24px}.settings-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.editor-tools{gap:5px}.roll-hint{display:none}}
+
+/* FL-style full keyboard range and synchronized vertical navigation. */
+.roll-wrap{height:310px;align-items:stretch}
+.piano-keys{height:310px;flex:0 0 48px;overflow-y:auto;overflow-x:hidden;padding-top:24px;overscroll-behavior:contain}
+.roll-scroll{height:310px;min-height:0;overflow:auto;overscroll-behavior:contain}
+.roll-content{position:relative}
+.note-grid{grid-template-rows:repeat(85,23px);background-size:var(--cell-width,24px) 100%,var(--bar-width,384px) 100%,100% 23px}
+.note-cell.ghost-note{background:rgba(215,215,216,.18);border:1px solid rgba(230,230,232,.28);opacity:.72;pointer-events:none;z-index:0}
+.note-cell:not(.ghost-note){z-index:2}
+.piano-key{flex:0 0 23px;min-height:23px}
