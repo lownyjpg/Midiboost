@@ -5,14 +5,18 @@
     minor: [0,2,3,5,7,8,10],
     dorian: [0,2,3,5,7,9,10],
     phrygian: [0,1,3,5,7,8,10],
-    harmonicminor: [0,2,3,5,7,8,11]
+    harmonicminor: [0,2,3,5,7,8,11],
+    minorpentatonic: [0,3,5,7,10],
+    majorpentatonic: [0,2,4,7,9]
   };
   const PROGRESSIONS = {
     major: [[0,4,5,3],[0,5,3,4],[5,3,0,4]],
     minor: [[0,5,3,6],[0,6,5,6],[0,3,6,5]],
     dorian: [[0,3,6,4],[0,4,3,6]],
     phrygian: [[0,1,6,5],[0,5,1,6]],
-    harmonicminor: [[0,5,3,6],[0,6,5,6]]
+    harmonicminor: [[0,3,4,2],[0,4,3,2]],
+    minorpentatonic: [[0,2,3,1],[0,3,2,4]],
+    majorpentatonic: [[0,3,4,2],[0,2,3,4]]
   };
   const TRIADS = [[0,2,4],[1,3,5],[2,4,6],[3,5,0],[4,6,1],[5,0,2],[6,1,3]];
 
@@ -30,8 +34,8 @@
       const rootPc = (root + scale[degree]) % 12;
       const thirdIndex = degree + 2;
       const fifthIndex = degree + 4;
-      const thirdPc = (root + scale[thirdIndex % 7]) % 12;
-      const fifthPc = (root + scale[fifthIndex % 7]) % 12;
+      const thirdPc = (root + scale[thirdIndex % scale.length]) % 12;
+      const fifthPc = (root + scale[fifthIndex % scale.length]) % 12;
       const pitchClasses = [rootPc, thirdPc, fifthPc];
       const candidates = pitchClasses.map(pc =>
         Array.from({ length: 12 }, (_, i) => 72 + i).filter(pitch => pitch % 12 === pc)
@@ -56,8 +60,8 @@
       const chordRoot = NOTES[(root + scale[degree]) % 12];
       const thirdIndex = degree + 2;
       const fifthIndex = degree + 4;
-      const thirdInterval = scale[thirdIndex % 7] + Math.floor(thirdIndex / 7) * 12 - scale[degree];
-      const fifthInterval = scale[fifthIndex % 7] + Math.floor(fifthIndex / 7) * 12 - scale[degree];
+      const thirdInterval = scale[thirdIndex % scale.length] + Math.floor(thirdIndex / scale.length) * 12 - scale[degree];
+      const fifthInterval = scale[fifthIndex % scale.length] + Math.floor(fifthIndex / scale.length) * 12 - scale[degree];
       const suffix = fifthInterval === 6 ? "dim" : fifthInterval === 8 ? "aug" : thirdInterval === 3 ? "m" : "";
       chords.push({ name: chordRoot + suffix, notes: pitches, start, duration });
       if (settings.includeChords) pitches.forEach((pitch, voice) => {
