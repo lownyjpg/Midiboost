@@ -543,3 +543,27 @@ footer{padding:5px 2px}
 @media(max-width:760px){
   .bass-mode-control{margin-left:0}
 }
+
+
+/* Chord mode sits directly under the bar-length selector. */
+.settings-grid .stacked-setting{gap:6px;align-self:start}
+.settings-grid .stacked-setting .setting-sub-label{margin-top:2px;color:#555;font-size:8px;letter-spacing:1.25px}
+.settings-grid .stacked-setting select{width:100%;height:31px}
+
+/* Keep bass mode compact and aligned with the generate toggles. */
+.generation-options{flex-wrap:wrap;align-items:center}
+.bass-mode-control{
+  display:inline-flex;flex-direction:row;align-items:center;justify-content:flex-start;
+  gap:7px;height:28px;margin:0 0 0 2px;padding-left:12px;
+  border-left:1px solid #aaa;color:#555;font-size:8px;line-height:1;
+  letter-spacing:1px;white-space:nowrap;
+}
+.bass-mode-control select{
+  width:78px;min-width:78px;height:27px;padding:0 7px;
+  border:1.5px solid #333;border-radius:0;background:#fff;color:#171717;
+  font:inherit;font-size:10px;letter-spacing:0;box-shadow:none;
+}
+@media(max-width:760px){
+  .settings-grid .stacked-setting{min-height:100px}
+  .bass-mode-control{margin-left:0}
+}
