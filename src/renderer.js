@@ -73,12 +73,55 @@ function renderRoll() {
     block.style.setProperty("--row", rowTop - note.pitch + 1);
     block.style.setProperty("--col", col);
     block.style.setProperty("--span", span);
-    block.title = `${note.pitch} · ${note.duration} beats · click to remove`;
+    block.title = note.pitch + " · " + note.duration + " beats · right-click to delete · drag right edge to resize";
     if (!isGhost) {
-      block.addEventListener("click", event => {
+      block.addEventListener("contextmenu", event => {
+        event.preventDefault();
         event.stopPropagation();
         project.notes = project.notes.filter(item => item !== note);
         renderAll();
+      });
+      block.addEventListener("pointerdown", event => {
+        if (event.button !== 0) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const bounds = block.getBoundingClientRect();
+        const resizing = bounds.right - event.clientX <= 9;
+        const cellWidth = 24 * zoom;
+        const startX = event.clientX;
+        const startY = event.clientY;
+        const original = { start: note.start, duration: note.duration, pitch: note.pitch };
+        block.classList.toggle("is-resizing", resizing);
+        block.setPointerCapture(event.pointerId);
+        const onMove = moveEvent => {
+          const dx = Math.round((moveEvent.clientX - startX) / cellWidth) * 0.25;
+          const dy = Math.round((moveEvent.clientY - startY) / 23);
+          if (resizing) {
+            const length = Math.max(0.25, Math.min(Math.max(0.25, project.bars * 4 - original.start), original.duration + dx));
+            block.style.width = "calc(" + (length / 0.25) + " * " + cellWidth + "px - 3px)";
+          } else {
+            const nextStart = Math.max(0, Math.min(project.bars * 4 - original.duration, original.start + dx));
+            const nextPitch = Math.max(12, Math.min(96, original.pitch - dy));
+            block.style.transform = "translate(" + ((nextStart - original.start) * 4 * cellWidth) + "px, " + ((original.pitch - nextPitch) * 23) + "px)";
+          }
+        };
+        const onUp = upEvent => {
+          block.removeEventListener("pointermove", onMove);
+          block.removeEventListener("pointerup", onUp);
+          block.removeEventListener("pointercancel", onUp);
+          const dx = Math.round((upEvent.clientX - startX) / cellWidth) * 0.25;
+          if (resizing) {
+            note.duration = Math.max(0.25, Math.min(Math.max(0.25, project.bars * 4 - original.start), original.duration + dx));
+          } else {
+            const dy = Math.round((upEvent.clientY - startY) / 23);
+            note.start = Math.max(0, Math.min(project.bars * 4 - original.duration, original.start + dx));
+            note.pitch = Math.max(12, Math.min(96, original.pitch - dy));
+          }
+          renderAll();
+        };
+        block.addEventListener("pointermove", onMove);
+        block.addEventListener("pointerup", onUp);
+        block.addEventListener("pointercancel", onUp);
       });
     }
     grid.appendChild(block);
