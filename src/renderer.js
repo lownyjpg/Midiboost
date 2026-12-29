@@ -1,3 +1,5 @@
+import { BasicPitch, outputToNotesPoly, noteFramesToTime } from "@spotify/basic-pitch";
+
 const $ = (id) => document.getElementById(id);
 
 let activeTrack = "chords";
@@ -208,7 +210,7 @@ function renderAll() {
 function renderSampleRoll() {
   const keys = $("samplePianoKeys"), grid = $("sampleNoteGrid");
   if (!keys || !grid) return;
-  const minPitch = 24, maxPitch = 84, rowCount = maxPitch - minPitch + 1;
+  const minPitch = 21, maxPitch = 108, rowCount = maxPitch - minPitch + 1;
   const rowHeight = 20, cellWidth = 24 * sampleZoom, totalColumns = Math.max(16, project.bars * 16);
   const contentWidth = Math.max(900, totalColumns * cellWidth);
   keys.innerHTML = ""; grid.innerHTML = "";
@@ -354,7 +356,7 @@ function sampleGridClick(event) {
   const x = event.clientX - bounds.left, y = event.clientY - bounds.top;
   const cellWidth = 24 * sampleZoom;
   const beat = Math.max(0, x / (cellWidth * 4));
-  const pitch = Math.max(24, Math.min(84, 84 - Math.floor(y / 20)));
+  const pitch = Math.max(21, Math.min(108, 108 - Math.floor(y / 20)));
   sampleNotes.push({pitch,start:Math.round(beat*100)/100,duration:.5,velocity:90,track:"sample"});
   renderSampleRoll();
 }
@@ -441,118 +443,111 @@ $("samplePlayBtn").addEventListener("click",async()=>{
  playSample();
 });
 
-function fft(real,imag){
- const n=real.length;
- for(let i=1,j=0;i<n;i++){let bit=n>>1;for(;j&bit;bit>>=1)j^=bit;j^=bit;if(i<j){[real[i],real[j]]=[real[j],real[i]];[imag[i],imag[j]]=[imag[j],imag[i]];}}
- for(let len=2;len<=n;len<<=1){const angle=-2*Math.PI/len,wr0=Math.cos(angle),wi0=Math.sin(angle);for(let i=0;i<n;i+=len){let wr=1,wi=0;for(let j=0;j<len/2;j++){const u=i+j,v=i+j+len/2,tr=real[v]*wr-imag[v]*wi,ti=real[v]*wi+imag[v]*wr;real[v]=real[u]-tr;imag[v]=imag[u]-ti;real[u]+=tr;imag[u]+=ti;const nextWr=wr*wr0-wi*wi0;wi=wr*wi0+wi*wr0;wr=nextWr;}}}
-}
-function extractSampleNotes(buffer,startSeconds,endSeconds,bpm){
- const channel=buffer.getChannelData(0),rate=buffer.sampleRate,fftSize=8192,hop=Math.max(1024,Math.floor(rate*.09));
- const start=Math.max(0,Math.floor(startSeconds*rate)),end=Math.min(channel.length,Math.floor(endSeconds*rate));
- const frameCount=Math.max(0,Math.floor((end-start-fftSize)/hop)+1),frames=[];
- if(frameCount<3)return [];
- let previousPitch=null;
- for(let frame=0;frame<frameCount;frame++){
-  const offset=start+frame*hop,real=new Float64Array(fftSize),imag=new Float64Array(fftSize);
-  let rms=0;
-  for(let i=0;i<fftSize;i++){const value=channel[offset+i];rms+=value*value;real[i]=value*(.5-.5*Math.cos(2*Math.PI*i/(fftSize-1)));}
-  rms=Math.sqrt(rms/fftSize);
-  if(rms<.004){frames.push({pitch:null,rms});continue;}
-  fft(real,imag);
-  const magnitudes=new Float64Array(fftSize/2);
-  for(let k=1;k<magnitudes.length;k++)magnitudes[k]=Math.hypot(real[k],imag[k]);
-  const candidates=[];
-  for(let pitch=45;pitch<=88;pitch++){
-   const freq=440*Math.pow(2,(pitch-69)/12),bin=freq*fftSize/rate;
-   let fundamental=0,harmonics=0;
-   for(let harmonic=1;harmonic<=5;harmonic++){
-    const center=Math.round(bin*harmonic);if(center>=magnitudes.length)break;
-    let peak=0;for(let k=Math.max(1,center-1);k<=Math.min(magnitudes.length-1,center+1);k++)peak=Math.max(peak,magnitudes[k]);
-    if(harmonic===1)fundamental=peak;else harmonics+=peak/(harmonic*harmonic);
-   }
-   const score=fundamental*1.35+harmonics*.55;
-   candidates.push({pitch,score});
-  }
-  const maxScore=Math.max(...candidates.map(c=>c.score),1e-9);
-  candidates.forEach(c=>c.normalized=c.score/maxScore);
-  candidates.sort((a,b)=>{
-   const costA=1-a.normalized+(previousPitch===null?0:Math.abs(a.pitch-previousPitch)*.035);
-   const costB=1-b.normalized+(previousPitch===null?0:Math.abs(b.pitch-previousPitch)*.035);
-   return costA-costB;
+let basicPitchEnginePromise = null;
+
+async function getBasicPitchEngine() {
+ if (!basicPitchEnginePromise) {
+  basicPitchEnginePromise = (async () => {
+   const modelUrl = "https://cdn.jsdelivr.net/npm/@spotify/basic-pitch@1.0.1/model/model.json";
+   const engine = new BasicPitch(modelUrl);
+   await engine.model;
+   return engine;
+  })().catch(error => {
+   basicPitchEnginePromise = null;
+   throw error;
   });
-  const best=candidates[0];
-  const confidence=best.normalized;
-  const pitch=confidence<.24?null:best.pitch;
-  frames.push({pitch,rms,confidence});
-  if(pitch!==null)previousPitch=pitch;
  }
- // Smooth brief spectral jumps so harmonics do not become false melody notes.
- const smoothed=frames.map((frame,i)=>{
-  const window=frames.slice(Math.max(0,i-1),Math.min(frames.length,i+2)).map(x=>x.pitch).filter(x=>x!==null).sort((a,b)=>a-b);
-  return window.length?window[Math.floor(window.length/2)]:null;
- });
- // Fill tiny gaps and suppress note changes that last only one analysis frame.
- for(let i=1;i<smoothed.length-1;i++){
-  if(smoothed[i]===null&&smoothed[i-1]!==null&&smoothed[i+1]!==null)smoothed[i]=smoothed[i-1];
-  else if(smoothed[i]!==null&&smoothed[i-1]===smoothed[i+1]&&smoothed[i]!==smoothed[i-1])smoothed[i]=smoothed[i-1];
- }
- const segments=[];
- let current=null;
- for(let i=0;i<smoothed.length;i++){
-  const pitch=smoothed[i];
-  if(pitch===null){if(current){segments.push(current);current=null;}continue;}
-  if(!current||current.pitch!==pitch){
-   if(current)segments.push(current);
-   current={pitch,startFrame:i,endFrame:i,energy:frames[i].rms};
-  }else{current.endFrame=i;current.energy=Math.max(current.energy,frames[i].rms);}
- }
- if(current)segments.push(current);
- // Merge very short detections into the neighboring note.
- for(let i=segments.length-1;i>=0;i--){
-  const segment=segments[i];
-  if(segment.endFrame-segment.startFrame+1<2&&segments.length>1){
-   const target=i>0?segments[i-1]:segments[i+1];
-   target.endFrame=Math.max(target.endFrame,segment.endFrame);
-   segments.splice(i,1);
-  }
- }
- const secondsPerBeat=60/bpm,frameSeconds=hop/rate;
- return segments.map(segment=>({
-  pitch:segment.pitch,
-  start:Math.max(0,segment.startFrame*frameSeconds/secondsPerBeat),
-  duration:Math.max(.12,Math.min(2.5,(segment.endFrame-segment.startFrame+1)*frameSeconds/secondsPerBeat)),
-  velocity:Math.max(55,Math.min(110,Math.round(70+segment.energy*500))),
-  track:"melody"
- }));
+ return basicPitchEnginePromise;
 }
 
-$("sampleAnalyzeBtn").addEventListener("click",()=>{
- if(!sampleBuffer)return;
- const start=sampleSelection.start*sampleBuffer.duration,end=sampleSelection.end*sampleBuffer.duration;
- const bpm=detectBpm(sampleBuffer,start,end);
- if(!bpm){$("sampleBpm").textContent="BPM: not detected";$("sampleStatus").textContent="Not enough rhythmic information. Try a longer section with a clear beat.";return;}
- $("sampleBpm").textContent="BPM: "+bpm;
- $("sampleStatus").textContent="Analyzing pitches in selected region…";
- const detected=extractSampleNotes(sampleBuffer,start,end,bpm);
- if(!detected.length){$("sampleStatus").textContent="BPM detected, but no stable pitched notes were found. Try a melodic or harmonic section.";return;}
- const maxBeat=(end-start)/(60/bpm);
- const regionBars=Math.max(1,Math.ceil(maxBeat/4));
- sampleNotes=detected.map(note=>({...note,pitch:Math.max(24,Math.min(84,note.pitch-12)),start:Math.max(0,note.start),duration:Math.max(.08,note.duration),track:"sample"}));
- if(sampleMidiAudioContext)sampleMidiAudioContext.suspend();
- clearTimeout(sampleMidiPlaybackTimer);
- $("sampleMidiPlayBtn").disabled=false;
- $("sampleMidiPlayBtn").textContent="▶ Play MIDI";
- $("sampleMidiPlayBtn").dataset.playing="false";
- $("sampleMidiPlayBtn").dataset.started="false";
- $("sampleMidiPlayBtn").dataset.elapsed="0";
- project.bpm=bpm;
- project.bars=Math.max(project.bars,regionBars);
- $("bpm").value=bpm;
- $("bars").value=String([4,8,16].find(value=>value>=project.bars)||16);
- project.bars=Number($("bars").value);
- renderSampleRoll();
- $("sampleStatus").textContent="Detected "+sampleNotes.length+" note events · "+bpm+" BPM · placed in Extracted MIDI. Your main Melody, Chords and Bass remain unchanged.";
- setStatus("Sample analyzed · "+sampleNotes.length+" extracted notes");
+async function prepareSampleForBasicPitch(buffer, startSeconds, endSeconds) {
+ const OfflineContext = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+ if (!OfflineContext) throw new Error("OfflineAudioContext is not supported.");
+ const sourceRate = buffer.sampleRate;
+ const from = Math.max(0, Math.floor(startSeconds * sourceRate));
+ const to = Math.min(buffer.length, Math.floor(endSeconds * sourceRate));
+ const sourceLength = Math.max(1, to - from);
+ const duration = sourceLength / sourceRate;
+ const targetLength = Math.max(1, Math.ceil(duration * 22050));
+ const offline = new OfflineContext(1, targetLength, 22050);
+ const mono = offline.createBuffer(1, sourceLength, sourceRate);
+ const monoData = mono.getChannelData(0);
+ for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
+  const channelData = buffer.getChannelData(channel);
+  for (let i = 0; i < sourceLength; i++) monoData[i] += channelData[from + i] / buffer.numberOfChannels;
+ }
+ const source = offline.createBufferSource();
+ source.buffer = mono;
+ source.connect(offline.destination);
+ source.start(0);
+ return await offline.startRendering();
+}
+
+async function extractSampleNotesWithBasicPitch(buffer, startSeconds, endSeconds, bpm) {
+ const engine = await getBasicPitchEngine();
+ const monoBuffer = await prepareSampleForBasicPitch(buffer, startSeconds, endSeconds);
+ const frames = [], onsets = [], contours = [];
+ await engine.evaluateModel(
+  monoBuffer,
+  (frameData, onsetData, contourData) => {
+   frames.push(...frameData);
+   onsets.push(...onsetData);
+   contours.push(...contourData);
+  },
+  progress => {
+   $("sampleStatus").textContent = "Transcribing audio with Basic Pitch… " + Math.round(progress * 100) + "%";
+  }
+ );
+ const events = noteFramesToTime(outputToNotesPoly(frames, onsets, 0.5, 0.3, 5));
+ const secondsPerBeat = 60 / bpm;
+ return events.map(note => ({
+  pitch: Math.max(21, Math.min(108, Math.round(note.pitchMidi))),
+  start: Math.max(0, note.startTimeSeconds / secondsPerBeat),
+  duration: Math.max(0.08, note.durationSeconds / secondsPerBeat),
+  velocity: Math.max(55, Math.min(110, Math.round(55 + note.amplitude * 55))),
+  track: "sample"
+ })).filter(note => note.pitch >= 21 && note.pitch <= 108);
+}
+
+$("sampleAnalyzeBtn").addEventListener("click", async () => {
+ if (!sampleBuffer) return;
+ const start = sampleSelection.start * sampleBuffer.duration;
+ const end = sampleSelection.end * sampleBuffer.duration;
+ const detectedBpm = detectBpm(sampleBuffer, start, end);
+ const bpm = detectedBpm || project.bpm || getSettings().bpm;
+ $("sampleBpm").textContent = detectedBpm ? "BPM: " + detectedBpm : "BPM: using project tempo (" + bpm + ")";
+ $("sampleAnalyzeBtn").disabled = true;
+ $("sampleStatus").textContent = "Preparing audio for Basic Pitch…";
+ try {
+  const detected = await extractSampleNotesWithBasicPitch(sampleBuffer, start, end, bpm);
+  if (!detected.length) {
+   $("sampleStatus").textContent = "Basic Pitch could not find stable pitched notes. Try a clearer or more isolated melodic section.";
+   return;
+  }
+  sampleNotes = detected;
+  const maxBeat = Math.max(4, ...sampleNotes.map(note => note.start + note.duration));
+  const regionBars = Math.max(1, Math.ceil(maxBeat / 4));
+  project.bpm = bpm;
+  project.bars = Math.max(project.bars, regionBars);
+  $("bpm").value = bpm;
+  $("bars").value = String([4, 8, 16].find(value => value >= project.bars) || 16);
+  project.bars = Number($("bars").value);
+  if (sampleMidiAudioContext) await sampleMidiAudioContext.suspend();
+  clearTimeout(sampleMidiPlaybackTimer);
+  $("sampleMidiPlayBtn").disabled = false;
+  $("sampleMidiPlayBtn").textContent = "▶ Play MIDI";
+  $("sampleMidiPlayBtn").dataset.playing = "false";
+  $("sampleMidiPlayBtn").dataset.started = "false";
+  $("sampleMidiPlayBtn").dataset.elapsed = "0";
+  renderSampleRoll();
+  $("sampleStatus").textContent = "Basic Pitch detected " + sampleNotes.length + " note events. Extracted MIDI is separate; the main composition was not changed.";
+  setStatus("Audio transcription complete · " + sampleNotes.length + " notes");
+ } catch (error) {
+  console.error("Basic Pitch transcription failed:", error);
+  $("sampleStatus").textContent = "Extraction failed: " + (error && error.message ? error.message : String(error));
+ } finally {
+  $("sampleAnalyzeBtn").disabled = false;
+ }
 });
 $("sampleMidiPlayBtn").addEventListener("click",playExtractedMidi);
 $("sampleZoomIn").addEventListener("click",()=>{sampleZoom=Math.min(3,sampleZoom+.15);renderSampleRoll();});
