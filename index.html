@@ -17,12 +17,12 @@
 
     <main class="workspace">
       <section class="heading-row">
-        <div><p class="eyebrow">COMPOSITION STUDIO</p><h1>MIDI Generator</h1><p class="subheading">Build musical ideas. Export them to your DAW.</p></div>
+        <div><p class="eyebrow">COMPOSITION STUDIO</p><h1>MIDI Generator</h1></div>
         <div class="header-actions"><button class="button button-secondary" id="exportBtn">Export .MID <span>↓</span></button><button class="button button-primary" id="generateBtn">Generate MIDI <span>↗</span></button></div>
       </section>
 
       <section class="generator-panel panel">
-        <div class="panel-heading"><div><p class="eyebrow">01 / GENERATOR</p><h2>Composition settings</h2></div><span class="panel-note">SET YOUR FOUNDATION</span></div>
+        <div class="panel-heading"><div><h2>Composition settings</h2></div></div>
         <div class="settings-grid">
           <label>GENRE<select id="genre"><option>Future Bass</option><option>Drum & Bass</option><option>Hybrid Trap</option><option>Dubstep</option><option>Melodic Dubstep</option><option>Phonk</option><option>Bass House</option><option>House</option><option>Trap</option></select></label>
           <label>KEY<select id="key"><option>C</option><option>C#</option><option>D</option><option>D#</option><option>E</option><option>F</option><option>F#</option><option>G</option><option>G#</option><option>A</option><option>A#</option><option>B</option></select></label>
@@ -35,14 +35,14 @@
       </section>
 
       <section class="piano-panel panel">
-        <div class="panel-heading piano-heading"><div><p class="eyebrow">02 / EDITOR</p><h2>Piano Roll</h2></div><div class="editor-tools"><span class="tool-label">SNAP</span><select id="snap"><option>Free</option><option>1/4</option><option selected>1/8</option><option>1/16</option></select><span class="tool-label">ZOOM</span><button class="icon-button" id="zoomOut">−</button><button class="icon-button" id="zoomIn">+</button></div></div>
+        <div class="panel-heading piano-heading"><div><h2>Piano Roll</h2></div><div class="editor-tools"><span class="tool-label">SNAP</span><select id="snap"><option>Free</option><option>1/4</option><option selected>1/8</option><option>1/16</option></select><span class="tool-label">ZOOM</span><button class="icon-button" id="zoomOut">−</button><button class="icon-button" id="zoomIn">+</button></div></div>
         <div class="roll-toolbar"><div class="track-tabs"><button class="track-tab active" data-track="chords">Chords</button><button class="track-tab" data-track="melody">Melody</button><button class="track-tab" data-track="bass">Bass</button></div><div class="roll-hint">C1–C8 range · Other tracks appear as ghost notes</div></div>
         <div class="roll-wrap"><div class="piano-keys" id="pianoKeys"></div><div class="roll-scroll" id="rollScroll"><div class="roll-content" id="rollContent"><div class="bar-ruler" id="barRuler"></div><div class="note-grid" id="noteGrid"></div></div></div></div>
         <div class="transport"><button class="play-button" id="playBtn" aria-label="Play or pause">▶</button><button class="loop-button" id="loopBtn" aria-label="Toggle loop" aria-pressed="false" title="Loop playback">↻</button><span id="transportLabel">Ready to compose</span><div class="transport-spacer"></div><span class="tempo-readout" id="tempoReadout">150 BPM</span></div>
       </section>
 
       <section class="chords-panel panel"><div class="panel-heading compact"><div><p class="eyebrow">03 / PROGRESSION</p><h2>Chord progression</h2></div><span class="panel-note" id="chordCount">0 CHORDS</span></div><div class="chord-list" id="chordList"><div class="empty-state">Your generated chords will appear here.</div></div></section>
-      <footer><span id="statusMessage">MidiBoost <span class="muted">— MIDI Generator Boost</span></span><span>BUILT FOR PRODUCERS</span></footer>
+      <footer><span id="statusMessage">MidiBoost <span class="muted">— MIDI Generator Boost</span></span></footer>
     </main>
   </div>
   <script src="src/generator.js"></script>
