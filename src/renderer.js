@@ -8,6 +8,8 @@ let playTimer = null;
 let activeOscillators = [];
 let remainingOscillators = 0;
 let loopEnabled = false;
+let playheadFrame = null;
+let playbackOrigin = 0;
 
 const TRACKS = { chords: "Chords", melody: "Melody", bass: "Bassline" };
 const ROW_TOP = 84;
@@ -158,6 +160,13 @@ function renderRoll() {
     grid.appendChild(block);
   });
 
+  const playhead = document.createElement("div");
+  playhead.className = "playhead";
+  playhead.id = "playhead";
+  playhead.style.left = "0px";
+  playhead.style.opacity = "0";
+  grid.appendChild(playhead);
+
   $("tempoReadout").textContent = project.bpm + " BPM";
 }
 
@@ -234,6 +243,27 @@ async function exportMidi() {
 }
 
 let playbackCycleId = 0;
+
+function animatePlayhead() {
+  if (!audioContext || !playbackOrigin) return;
+  const totalBeats = project.bars * 4;
+  const cycleDuration = totalBeats * (60 / project.bpm);
+  const elapsed = Math.max(0, audioContext.currentTime - playbackOrigin);
+  const playhead = $("playhead");
+  if (!playhead) return;
+
+  if (!loopEnabled && elapsed >= cycleDuration) {
+    playhead.style.left = (totalBeats * 24 * zoom) + "px";
+    playhead.style.opacity = "0";
+    playheadFrame = null;
+    return;
+  }
+
+  const beat = loopEnabled ? (elapsed % cycleDuration) / (60 / project.bpm) : elapsed / (60 / project.bpm);
+  playhead.style.left = (beat * 24 * zoom) + "px";
+  playhead.style.opacity = "1";
+  playheadFrame = requestAnimationFrame(animatePlayhead);
+}
 
 function startPlaybackCycle(cycleStart = audioContext.currentTime + 0.05) {
   if (!project.notes.length || !audioContext) return;
@@ -312,7 +342,10 @@ async function preview() {
   if (!AudioContext) return;
   audioContext = audioContext || new AudioContext();
   await audioContext.resume();
-  startPlaybackCycle();
+  playbackOrigin = audioContext.currentTime + 0.05;
+  if (playheadFrame !== null) cancelAnimationFrame(playheadFrame);
+  playheadFrame = requestAnimationFrame(animatePlayhead);
+  startPlaybackCycle(playbackOrigin);
   $("playBtn").textContent = "Ⅱ";
   setStatus(loopEnabled ? "Playing · Loop enabled" : "Playing basic preview");
   clearTimeout(playTimer);
