@@ -38,3 +38,9 @@ body{min-width:0;overflow-x:hidden}
 /* Highlight notes belonging to the selected musical scale. */
 .piano-key.scale-note{background:#244e61;color:#a9e7ff;border-bottom-color:#3c7894;box-shadow:inset -2px 0 0 #65cfff;}
 .piano-key.black.scale-note{background:#183747;color:#9de2ff;border-bottom-color:#3c7894;}
+
+
+/* Smooth middle-mouse panning in the piano roll. */
+.roll-scroll{cursor:grab;user-select:none;}
+.roll-scroll.is-panning{cursor:grabbing;scroll-behavior:auto;user-select:none;}
+.roll-scroll.is-panning *{user-select:none;}
