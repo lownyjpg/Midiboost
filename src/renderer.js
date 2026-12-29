@@ -99,13 +99,14 @@ function renderRoll() {
 
   project.notes.filter(note => note.pitch >= 12 && note.pitch <= 96).forEach(note => {
     const block = document.createElement("div");
-    const col = Math.max(1, Math.round(note.start * 4) + 1);
-    const span = Math.max(1, Math.round(note.duration * 4));
     const isGhost = note.track !== activeTrack;
     block.className = "note-cell" + (isGhost ? " ghost-note" : "");
-    block.style.setProperty("--row", rowTop - note.pitch + 1);
-    block.style.setProperty("--col", col);
-    block.style.setProperty("--span", span);
+    // Use pixel positioning so note starts are not restricted to grid columns.
+    block.style.position = "absolute";
+    block.style.left = (note.start * 4 * cellWidth + 1) + "px";
+    block.style.top = ((rowTop - note.pitch) * rowHeight + 2) + "px";
+    block.style.width = Math.max(1, note.duration * 4 * cellWidth - 3) + "px";
+    block.style.height = "19px";
     block.title = note.pitch + " · " + note.duration + " beats · right-click to delete · drag right edge to resize";
     if (!isGhost) {
       block.addEventListener("contextmenu", event => {
@@ -127,7 +128,8 @@ function renderRoll() {
         block.classList.toggle("is-resizing", resizing);
         block.setPointerCapture(event.pointerId);
         const onMove = moveEvent => {
-          const dx = quantizeBeat((moveEvent.clientX - startX) / (cellWidth * 4));
+          const rawDelta = (moveEvent.clientX - startX) / (cellWidth * 4);
+          const dx = resizing ? quantizeBeat(rawDelta) : Math.round(rawDelta * 100) / 100;
           const dy = Math.round((moveEvent.clientY - startY) / 23);
           if (resizing) {
             const length = Math.max(0.25, Math.min(Math.max(0.25, project.bars * 4 - original.start), original.duration + dx));
@@ -142,10 +144,12 @@ function renderRoll() {
           block.removeEventListener("pointermove", onMove);
           block.removeEventListener("pointerup", onUp);
           block.removeEventListener("pointercancel", onUp);
-          const dx = quantizeBeat((upEvent.clientX - startX) / (cellWidth * 4));
+          const rawDelta = (upEvent.clientX - startX) / (cellWidth * 4);
           if (resizing) {
+            const dx = quantizeBeat(rawDelta);
             note.duration = Math.max(0.25, Math.min(Math.max(0.25, project.bars * 4 - original.start), original.duration + dx));
           } else {
+            const dx = Math.round(rawDelta * 100) / 100;
             const dy = Math.round((upEvent.clientY - startY) / 23);
             note.start = Math.max(0, Math.min(project.bars * 4 - original.duration, original.start + dx));
             note.pitch = Math.max(12, Math.min(96, original.pitch - dy));
