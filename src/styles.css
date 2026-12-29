@@ -144,3 +144,34 @@ footer{color:#9b9285}
   .piano-panel{padding:15px 12px 0}
   .settings-grid{gap:11px}
 }
+
+
+/* Functional rotary knobs for tempo and complexity. */
+.knob-field{align-items:center;min-height:112px}
+.knob-control{display:flex;align-items:center;justify-content:center;gap:11px;min-height:65px;cursor:ns-resize;touch-action:none;user-select:none;outline:none}
+.knob-control:focus-visible .knob-dial{box-shadow:0 0 0 2px #d3a76a66,0 0 0 4px #d3a76a22,inset 0 1px 2px #0009}
+.knob-dial{
+  --knob-angle:-135deg;
+  position:relative;display:block;flex:0 0 54px;width:54px;height:54px;border-radius:50%;
+  border:1px solid #777064;
+  background:
+    radial-gradient(circle at 50% 44%,#514d45 0 48%,transparent 49%),
+    conic-gradient(from 225deg,#d3a76a 0deg 1deg,transparent 1.5deg 27deg,#d3a76a 27.5deg 28.5deg,transparent 29deg 54deg,#d3a76a 54.5deg 55.5deg,transparent 56deg 81deg,#d3a76a 81.5deg 82.5deg,transparent 83deg 107deg,#d3a76a 107.5deg 108.5deg,transparent 109deg 134deg,#d3a76a 134.5deg 135.5deg,transparent 136deg 360deg),
+    linear-gradient(145deg,#555148,#262522 70%);
+  box-shadow:inset 0 2px 4px #ffffff18,inset 0 -5px 8px #0009,0 2px 4px #0008;
+  transition:filter .12s,box-shadow .12s;
+}
+.knob-dial::before{content:"";position:absolute;inset:7px;border-radius:50%;border:1px solid #777064;background:linear-gradient(145deg,#49463f,#2a2925);box-shadow:inset 0 2px 5px #0009,0 1px 0 #ffffff20}
+.knob-dial::after{content:"";position:absolute;inset:13px;border-radius:50%;border:1px solid #ffffff12;background:linear-gradient(145deg,#383630,#242320)}
+.knob-indicator{position:absolute;z-index:2;left:calc(50% - 1.5px);top:5px;width:3px;height:15px;border-radius:3px;background:#e9c18a;box-shadow:0 0 5px #d3a76a88;transform-origin:50% 22px;transform:rotate(var(--knob-angle));}
+.knob-control.is-adjusting .knob-dial{filter:brightness(1.16);box-shadow:inset 0 2px 4px #ffffff20,inset 0 -5px 8px #0009,0 0 0 2px #d3a76a33,0 3px 8px #0009}
+.knob-value{min-width:48px;color:#e5c18f;font-size:11px;font-weight:700;letter-spacing:.8px;font-variant-numeric:tabular-nums}
+.complexity-knob .knob-value{min-width:76px;font-size:9px;letter-spacing:1px}
+.knob-source{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+@media(max-width:700px){
+  .knob-field{min-height:105px}
+  .knob-control{gap:8px}
+  .knob-dial{width:48px;height:48px;flex-basis:48px}
+  .knob-indicator{transform-origin:50% 19px}
+  .knob-value{min-width:38px;font-size:10px}
+}
