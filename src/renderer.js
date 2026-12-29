@@ -497,4 +497,93 @@ $("rollScroll").addEventListener("wheel", event => {
   setZoom(zoom + direction * intensity, event.clientX - bounds.left);
 }, { passive: false });
 $("bars").addEventListener("change", () => { project.bars = getSettings().bars; renderRoll(); });
+
+/* Hardware-style rotary controls, linked to the original generator inputs. */
+function initHardwareKnobs() {
+  const definitions = {
+    bpm: {
+      source: $("bpm"), min: 40, max: 240, step: 1,
+      format: value => String(value),
+      readout: $("bpmReadout")
+    },
+    complexity: {
+      source: $("complexity"), min: 0, max: 2, step: 1,
+      values: ["Simple", "Balanced", "Advanced"],
+      format: value => ["SIMPLE", "BALANCED", "ADVANCED"][value],
+      readout: $("complexityReadout")
+    }
+  };
+
+  Object.entries(definitions).forEach(([name, config]) => {
+    const control = document.querySelector('[data-knob="' + name + '"]');
+    if (!control || !config.source) return;
+    const dial = control.querySelector(".knob-dial");
+
+    const readValue = () => name === "complexity"
+      ? Math.max(0, config.values.indexOf(config.source.value))
+      : Math.max(config.min, Math.min(config.max, Number(config.source.value) || 150));
+
+    const paint = value => {
+      const ratio = (value - config.min) / (config.max - config.min);
+      const angle = -135 + ratio * 270;
+      if (dial) dial.style.setProperty("--knob-angle", angle + "deg");
+      if (config.readout) config.readout.textContent = config.format(value);
+      control.setAttribute("aria-valuenow", String(value));
+      control.setAttribute("aria-valuetext", config.format(value));
+    };
+
+    const writeValue = value => {
+      const next = Math.max(config.min, Math.min(config.max, Math.round(value)));
+      config.source.value = name === "complexity" ? config.values[next] : String(next);
+      config.source.dispatchEvent(new Event("change", { bubbles: true }));
+      paint(next);
+    };
+
+    let dragStart = null;
+    control.addEventListener("pointerdown", event => {
+      if (event.button !== 0) return;
+      event.preventDefault();
+      dragStart = { y: event.clientY, value: readValue() };
+      control.setPointerCapture(event.pointerId);
+      control.classList.add("is-adjusting");
+    });
+    control.addEventListener("pointermove", event => {
+      if (!dragStart || !control.hasPointerCapture(event.pointerId)) return;
+      const sensitivity = name === "bpm" ? 2.5 : 34;
+      const delta = Math.round((dragStart.y - event.clientY) / sensitivity);
+      writeValue(dragStart.value + delta);
+    });
+    const stopDrag = event => {
+      if (!dragStart) return;
+      dragStart = null;
+      control.classList.remove("is-adjusting");
+      if (event && control.hasPointerCapture(event.pointerId)) control.releasePointerCapture(event.pointerId);
+    };
+    control.addEventListener("pointerup", stopDrag);
+    control.addEventListener("pointercancel", stopDrag);
+    control.addEventListener("lostpointercapture", () => {
+      dragStart = null;
+      control.classList.remove("is-adjusting");
+    });
+
+    control.addEventListener("keydown", event => {
+      const current = readValue();
+      let next = current;
+      const increment = name === "bpm" && event.shiftKey ? 5 : 1;
+      if (event.key === "ArrowUp" || event.key === "ArrowRight") next += increment;
+      else if (event.key === "ArrowDown" || event.key === "ArrowLeft") next -= increment;
+      else if (event.key === "Home") next = config.min;
+      else if (event.key === "End") next = config.max;
+      else return;
+      event.preventDefault();
+      writeValue(next);
+    });
+
+    config.source.addEventListener("change", () => paint(readValue()));
+    paint(readValue());
+  });
+}
+
+initHardwareKnobs();
+
 generate();
