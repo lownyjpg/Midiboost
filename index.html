@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#111214">
+  <title>MidiBoost</title>
+  <link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark">M</span><span>MidiBoost</span><span class="version">0.1.0</span></div>
+      <div class="topbar-center">MIDI WORKSPACE</div>
+      <div class="topbar-right"><span class="status-dot"></span> LOCAL PROJECT</div>
+    </header>
+
+    <main class="workspace">
+      <section class="heading-row">
+        <div><p class="eyebrow">COMPOSITION STUDIO</p><h1>MIDI Generator</h1><p class="subheading">Build musical ideas. Export them to your DAW.</p></div>
+        <button class="button button-primary" id="generateBtn">Generate MIDI <span>↗</span></button>
+      </section>
+
+      <section class="generator-panel panel">
+        <div class="panel-heading"><div><p class="eyebrow">01 / GENERATOR</p><h2>Composition settings</h2></div><span class="panel-note">SET YOUR FOUNDATION</span></div>
+        <div class="settings-grid">
+          <label>GENRE<select id="genre"><option>Future Bass</option><option>Drum & Bass</option><option>Hybrid Trap</option><option>Dubstep</option><option>Melodic Dubstep</option><option>Phonk</option><option>Bass House</option><option>House</option><option>Trap</option></select></label>
+          <label>KEY<select id="key"><option>C</option><option>C#</option><option>D</option><option>D#</option><option>E</option><option>F</option><option>F#</option><option>G</option><option>G#</option><option>A</option><option>A#</option><option>B</option></select></label>
+          <label>SCALE<select id="scale"><option>Minor</option><option>Major</option><option>Dorian</option><option>Phrygian</option><option>Harmonic Minor</option></select></label>
+          <label>BPM<input id="bpm" type="number" min="40" max="240" value="150"></label>
+          <label>BARS<select id="bars"><option>4</option><option>8</option><option>16</option></select></label>
+          <label>COMPLEXITY<select id="complexity"><option>Simple</option><option selected>Balanced</option><option>Advanced</option></select></label>
+        </div>
+        <div class="generation-options"><span class="option-label">GENERATE</span><label class="check-option"><input type="checkbox" id="includeChords" checked> Chords</label><label class="check-option"><input type="checkbox" id="includeMelody" checked> Melody</label><label class="check-option"><input type="checkbox" id="includeBass"> Bassline</label></div>
+      </section>
+
+      <section class="piano-panel panel">
+        <div class="panel-heading piano-heading"><div><p class="eyebrow">02 / EDITOR</p><h2>Piano Roll</h2></div><div class="editor-tools"><span class="tool-label">SNAP</span><select id="snap"><option>1/4</option><option selected>1/8</option><option>1/16</option></select><span class="tool-label">ZOOM</span><button class="icon-button" id="zoomOut">−</button><button class="icon-button" id="zoomIn">+</button></div></div>
+        <div class="roll-toolbar"><div class="track-tabs"><button class="track-tab active" data-track="chords">Chords</button><button class="track-tab" data-track="melody">Melody</button><button class="track-tab" data-track="bass">Bass</button></div><div class="roll-hint">Click an empty cell to add a note · Click a note to remove it</div></div>
+        <div class="roll-wrap"><div class="piano-keys" id="pianoKeys"></div><div class="roll-scroll"><div class="roll-content" id="rollContent"><div class="bar-ruler" id="barRuler"></div><div class="note-grid" id="noteGrid"></div></div></div></div>
+        <div class="transport"><button class="play-button" id="playBtn">▶</button><span id="transportLabel">Ready to compose</span><div class="transport-spacer"></div><span class="tempo-readout" id="tempoReadout">150 BPM</span></div>
+      </section>
+
+      <section class="chords-panel panel"><div class="panel-heading compact"><div><p class="eyebrow">03 / PROGRESSION</p><h2>Chord progression</h2></div><span class="panel-note" id="chordCount">0 CHORDS</span></div><div class="chord-list" id="chordList"><div class="empty-state">Your generated chords will appear here.</div></div></section>
+      <footer><span>MidiBoost <span class="muted">— MIDI Generator Boost</span></span><span>BUILT FOR PRODUCERS</span></footer>
+    </main>
+  </div>
+  <script src="src/renderer.js"></script>
+</body>
+</html>
