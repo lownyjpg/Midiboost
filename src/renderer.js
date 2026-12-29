@@ -29,7 +29,9 @@ function renderRoll() {
   const keys = $("pianoKeys");
   const grid = $("noteGrid");
   const totalBeats = project.bars * 4;
-  const rowTop = activeTrack === "chords" ? 83 : activeTrack === "melody" ? 95 : 59;
+  const rowTop = 96; // C8 at the top, C1 at the bottom (FL Studio octave naming)
+  const rowCount = 85; // MIDI notes 12 through 96, inclusive
+  const rowHeight = 23;
   const totalColumns = totalBeats * 4;
   keys.innerHTML = "";
   grid.innerHTML = "";
@@ -39,7 +41,9 @@ function renderRoll() {
   $("rollContent").style.minWidth = contentWidth + "px";
   grid.style.width = contentWidth + "px";
   grid.style.gridTemplateColumns = `repeat(${totalColumns}, ${cellWidth}px)`;
-  grid.style.gridTemplateRows = "repeat(12, 23px)";
+  grid.style.gridTemplateRows = `repeat(${rowCount}, ${rowHeight}px)`;
+  grid.style.height = rowCount * rowHeight + "px";
+  $("rollContent").style.height = (24 + rowCount * rowHeight) + "px";
   grid.style.backgroundSize = `${cellWidth}px 100%, ${cellWidth * 16}px 100%, 100% 23px`;
   const ruler = $("barRuler");
   ruler.innerHTML = "";
@@ -51,7 +55,7 @@ function renderRoll() {
     ruler.appendChild(label);
   }
 
-  for (let row = 0; row < 12; row++) {
+  for (let row = 0; row < rowCount; row++) {
     const pitch = rowTop - row;
     const names = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
     const key = document.createElement("div");
@@ -60,20 +64,23 @@ function renderRoll() {
     keys.appendChild(key);
   }
 
-  project.notes.filter(note => note.track === activeTrack).forEach(note => {
+  project.notes.filter(note => note.pitch >= 12 && note.pitch <= 96).forEach(note => {
     const block = document.createElement("div");
     const col = Math.max(1, Math.round(note.start * 4) + 1);
     const span = Math.max(1, Math.round(note.duration * 4));
-    block.className = "note-cell";
+    const isGhost = note.track !== activeTrack;
+    block.className = "note-cell" + (isGhost ? " ghost-note" : "");
     block.style.setProperty("--row", rowTop - note.pitch + 1);
     block.style.setProperty("--col", col);
     block.style.setProperty("--span", span);
     block.title = `${note.pitch} · ${note.duration} beats · click to remove`;
-    block.addEventListener("click", event => {
-      event.stopPropagation();
-      project.notes = project.notes.filter(item => item !== note);
-      renderAll();
-    });
+    if (!isGhost) {
+      block.addEventListener("click", event => {
+        event.stopPropagation();
+        project.notes = project.notes.filter(item => item !== note);
+        renderAll();
+      });
+    }
     grid.appendChild(block);
   });
 
@@ -117,6 +124,7 @@ function generate() {
     tab.classList.toggle("active", tab.dataset.track === activeTrack);
   });
   renderAll();
+  focusTrackRange();
   setStatus("Progression generated · " + project.notes.length + " notes");
 }
 
@@ -125,12 +133,12 @@ function gridClick(event) {
   const rect = $("noteGrid").getBoundingClientRect();
   const columns = project.bars * 16;
   const col = Math.max(0, Math.min(columns - 1, Math.floor((event.clientX - rect.left) / (24 * zoom))));
-  const row = Math.max(0, Math.min(11, Math.floor((event.clientY - rect.top) / 23)));
+  const row = Math.max(0, Math.min(84, Math.floor((event.clientY - rect.top) / 23)));
   const snap = $("snap").value;
   const divisions = snap === "1/4" ? 1 : snap === "1/8" ? 2 : 4;
   const beat = Math.floor((col / 4) * divisions) / divisions;
   project.notes.push({
-    pitch: (activeTrack === "chords" ? 83 : activeTrack === "melody" ? 95 : 59) - row,
+    pitch: 96 - row,
     start: beat,
     duration: 1 / divisions,
     velocity: 88,
@@ -202,6 +210,27 @@ document.querySelectorAll(".track-tab").forEach(tab => {
 });
 $("playBtn").addEventListener("click", preview);
 $("bpm").addEventListener("change", () => { project.bpm = getSettings().bpm; renderRoll(); });
+function focusTrackRange() {
+  const trackNotes = project.notes.filter(note => note.track === activeTrack && note.pitch >= 12 && note.pitch <= 96);
+  const fallbackPitch = activeTrack === "chords" ? 78 : activeTrack === "melody" ? 90 : 54;
+  const centerPitch = trackNotes.length
+    ? trackNotes.reduce((sum, note) => sum + note.pitch, 0) / trackNotes.length
+    : fallbackPitch;
+  const targetY = 24 + (96 - centerPitch) * 23 + 11.5;
+  const nextTop = Math.max(0, Math.min($("rollScroll").scrollHeight - $("rollScroll").clientHeight, targetY - $("rollScroll").clientHeight / 2));
+  $("rollScroll").scrollTop = nextTop;
+  $("pianoKeys").scrollTop = nextTop;
+}
+
+$("rollScroll").addEventListener("scroll", () => {
+  const keys = $("pianoKeys");
+  if (keys.scrollTop !== $("rollScroll").scrollTop) keys.scrollTop = $("rollScroll").scrollTop;
+});
+$("pianoKeys").addEventListener("scroll", () => {
+  const scroller = $("rollScroll");
+  if (scroller.scrollTop !== $("pianoKeys").scrollTop) scroller.scrollTop = $("pianoKeys").scrollTop;
+});
+
 function setZoom(nextZoom, anchorX = null) {
   const scroller = $("rollScroll");
   const oldWidth = $("rollContent").getBoundingClientRect().width;
