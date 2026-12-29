@@ -33,7 +33,8 @@
       const third = scale[thirdIndex % 7] + Math.floor(thirdIndex / 7) * 12 - scale[degree];
       const fifth = scale[fifthIndex % 7] + Math.floor(fifthIndex / 7) * 12 - scale[degree];
       let base = rootPitch;
-      while (base > 67) base -= 12;
+      while (base > 71) base -= 12;
+      while (base < 60) base += 12;
       return [base, base + third, base + fifth];
     };
 
@@ -65,8 +66,10 @@
         const chordIndex = Math.min(3, Math.floor(beat / (totalBeats / 4)));
         const chord = chords[chordIndex];
         const candidates = chord.notes.map(p => p + 24).concat(scale.map(interval => 84 + root + interval));
-        const pitch = candidates[Math.floor(Math.random() * candidates.length)];
-        notes.push({ pitch: Math.min(95, pitch), start: beat, duration: step * 0.8, velocity: 70 + Math.floor(Math.random() * 18), track: "melody" });
+        let pitch = candidates[Math.floor(Math.random() * candidates.length)];
+        while (pitch > 95) pitch -= 12;
+        while (pitch < 84) pitch += 12;
+        notes.push({ pitch, start: beat, duration: step * 0.8, velocity: 70 + Math.floor(Math.random() * 18), track: "melody" });
       }
     }
     return { notes, chords, bpm: settings.bpm, bars };
