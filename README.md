@@ -1,2 +1,2 @@
-# Midiboost
-MIDI Generator Boost 
+# MidiBoost
+MIDI Generator Boost
