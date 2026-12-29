@@ -21,10 +21,10 @@
   function encode(project) {
     const ppq = 480;
     const tempo = Math.round(60000000 / project.bpm);
-    const trackNames = ["chords", "melody", "bass"];
+    const trackNames = ["chords", "melody", "bass", "sample"];
     const tracks = trackNames.map((track, channel) => {
       const events = [];
-      const label = track === "chords" ? "Chords" : track === "melody" ? "Melody" : "Bassline";
+      const label = track === "chords" ? "Chords" : track === "melody" ? "Melody" : track === "bass" ? "Bassline" : "Extracted MIDI";
       events.push({ tick: 0, data: [0xff,0x03,...variableLength(label.length),...label.split("").map(c => c.charCodeAt(0))] });
       if (channel === 0) events.push({ tick: 0, data: [0xff,0x51,0x03,(tempo >> 16) & 255,(tempo >> 8) & 255,tempo & 255] });
       project.notes.filter(note => note.track === track).forEach(note => {
