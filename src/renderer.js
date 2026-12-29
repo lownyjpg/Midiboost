@@ -233,29 +233,26 @@ async function exportMidi() {
   else if (result && result.message) setStatus("Export error: " + result.message);
 }
 
-function startPlaybackCycle() {
-  if (!project.notes.length || !audioContext) return;
-  const now = audioContext.currentTime + 0.05;
-  const cycleDuration = project.bars * 4 * 60 / project.bpm;
-  remainingOscillators = project.notes.length + 1;
+let playbackCycleId = 0;
 
-  const finishVoice = () => {
-    remainingOscillators = Math.max(0, remainingOscillators - 1);
-    if (remainingOscillators !== 0) return;
-    activeOscillators = [];
-    if (loopEnabled) {
-      startPlaybackCycle();
-    } else {
-      $("playBtn").textContent = "▶";
-      setStatus("Preview finished");
-    }
+function startPlaybackCycle(cycleStart = audioContext.currentTime + 0.05) {
+  if (!project.notes.length || !audioContext) return;
+  const cycleId = ++playbackCycleId;
+  const secondsPerBeat = 60 / project.bpm;
+  const cycleDuration = project.bars * 4 * secondsPerBeat;
+
+  const trackOscillator = (osc) => {
+    activeOscillators.push(osc);
+    osc.onended = () => {
+      activeOscillators = activeOscillators.filter(item => item !== osc);
+    };
   };
 
   project.notes.forEach(note => {
     const osc = audioContext.createOscillator();
     const gain = audioContext.createGain();
-    const start = now + note.start * 60 / project.bpm;
-    const end = Math.min(now + cycleDuration, start + note.duration * 60 / project.bpm);
+    const start = cycleStart + note.start * secondsPerBeat;
+    const end = Math.min(cycleStart + cycleDuration, start + note.duration * secondsPerBeat);
     osc.type = "triangle";
     osc.frequency.value = 440 * Math.pow(2, (note.pitch - 69) / 12);
     gain.gain.setValueAtTime(0.0001, start);
@@ -265,17 +262,36 @@ function startPlaybackCycle() {
     gain.connect(audioContext.destination);
     osc.start(start);
     osc.stop(end + 0.13);
-    osc.onended = finishVoice;
-    activeOscillators.push(osc);
+    trackOscillator(osc);
   });
 
-  // A silent clock keeps each loop aligned to the full bar length,
-  // even when the last musical note ends early.
-  const clock = audioContext.createOscillator();
-  clock.onended = finishVoice;
-  clock.start(now);
-  clock.stop(now + cycleDuration + 0.14);
-  activeOscillators.push(clock);
+  const scheduleSilentClock = (when, onFinish) => {
+    const clock = audioContext.createOscillator();
+    const silence = audioContext.createGain();
+    silence.gain.value = 0;
+    clock.connect(silence);
+    silence.connect(audioContext.destination);
+    clock.onended = onFinish;
+    clock.start(when);
+    clock.stop(when + 0.001);
+    trackOscillator(clock);
+  };
+
+  // Schedule the next pass 120 ms before the bar boundary.
+  // Its notes are placed at the exact boundary, avoiding a late JS restart.
+  scheduleSilentClock(cycleStart + Math.max(0.01, cycleDuration - 0.12), () => {
+    if (cycleId === playbackCycleId && loopEnabled) {
+      startPlaybackCycle(cycleStart + cycleDuration);
+    }
+  });
+
+  // Keep playback active through the final note tail when loop is off.
+  scheduleSilentClock(cycleStart + cycleDuration + 0.14, () => {
+    if (cycleId !== playbackCycleId || loopEnabled) return;
+    activeOscillators = [];
+    $("playBtn").textContent = "▶";
+    setStatus("Preview finished");
+  });
 }
 
 async function preview() {
