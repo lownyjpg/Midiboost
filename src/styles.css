@@ -196,3 +196,214 @@ footer{color:#9b9285}
   .piano-keys{height:280px}
   .piano-key{flex-basis:23px}
 }
+
+
+/* MidiBoost monochrome instrument skin — visual-only override. */
+:root{
+  color-scheme:light;
+  --mb-bg:#ededed;
+  --mb-panel:#f7f7f7;
+  --mb-panel-top:#ffffff;
+  --mb-border:#242424;
+  --mb-border-soft:#bcbcbc;
+  --mb-text:#171717;
+  --mb-muted:#666;
+  --mb-accent:#222;
+  --mb-accent-dim:#777;
+  color:#171717;
+  background:#e8e8e8;
+}
+body{
+  color:#171717;
+  background:#e8e8e8;
+}
+.topbar{
+  background:#f5f5f5;
+  color:#171717;
+  border-bottom:2px solid #222;
+}
+.brand-mark{
+  border:1px solid #222;
+  border-radius:0;
+  color:#111;
+  background:#fff;
+  box-shadow:none;
+}
+.version,.muted{color:#666}
+.topbar-center,.topbar-right,.eyebrow,.panel-note,.settings-grid label,.tool-label,.option-label,footer{color:#555}
+.status-dot{background:#222;box-shadow:none}
+h1,h2{color:#171717}
+.eyebrow{letter-spacing:1.8px}
+.panel{
+  background:#f7f7f7;
+  border:2px solid #242424;
+  border-radius:0;
+  box-shadow:none;
+}
+.panel-heading{border-bottom:1px solid #bcbcbc}
+.settings-grid select,.settings-grid input,.editor-tools select{
+  color:#171717;
+  background:#fff;
+  border:1.5px solid #333;
+  border-radius:0;
+  box-shadow:none;
+}
+.settings-grid select:focus,.settings-grid input:focus,.editor-tools select:focus{
+  border-color:#000;
+  box-shadow:0 0 0 1px #000;
+}
+.settings-grid select:hover,.settings-grid input:hover,.editor-tools select:hover{border-color:#000}
+.generation-options{border-top:1px solid #aaa}
+.option-label{color:#222}
+.check-option{color:#333}
+.check-option input{accent-color:#222}
+.button{
+  border-radius:0;
+  border:1.5px solid #222;
+  box-shadow:none;
+}
+.button-primary{
+  color:#fff;
+  background:#222;
+  border-color:#222;
+}
+.button-primary:hover{filter:invert(1)}
+.button-secondary{
+  color:#222;
+  background:#f7f7f7;
+  border-color:#222;
+}
+.button-secondary:hover,.icon-button:hover{border-color:#000;background:#e2e2e2}
+.piano-panel{background:#f7f7f7}
+.editor-tools select{background:#fff}
+.icon-button,.play-button,.loop-button{
+  color:#171717;
+  background:#f4f4f4;
+  border:1.5px solid #222;
+  border-radius:0;
+  box-shadow:none;
+}
+.roll-toolbar{border-bottom:1.5px solid #222}
+.track-tabs{gap:5px}
+.track-tab{
+  color:#444;
+  border:1px solid transparent;
+  border-radius:0;
+}
+.track-tab.active{
+  color:#fff;
+  background:#222;
+  border:1px solid #222;
+  box-shadow:none;
+}
+.roll-hint{color:#666}
+.roll-wrap{border-bottom:1px solid #222}
+.piano-keys{background:#dedede}
+.piano-key{
+  background:#f7f7f7;
+  color:#555;
+  border-bottom:1px solid #aaa;
+}
+.piano-key.black{background:#bcbcbc;color:#333}
+.piano-key.c{color:#111;border-bottom:1px solid #555}
+.piano-key.scale-note,.piano-key.black.scale-note{
+  color:#fff;
+  background:#555;
+  border-bottom-color:#222;
+  box-shadow:inset -2px 0 0 #111;
+}
+.roll-scroll{background:#f0f0f0}
+.note-grid{
+  background-color:#f0f0f0;
+  background-image:
+    linear-gradient(to right,#d2d2d2 1px,transparent 1px),
+    linear-gradient(to right,#999 1px,transparent 1px),
+    linear-gradient(to bottom,#d0d0d0 1px,transparent 1px);
+}
+.bar-ruler{
+  background:#e3e3e3;
+  border-bottom:1.5px solid #222;
+}
+.bar-ruler span{color:#333;border-left-color:#999}
+.note-cell:not(.ghost-note){
+  background:#555;
+  border:1px solid #222;
+  border-radius:0;
+  box-shadow:inset 0 1px 0 #ffffff55;
+}
+.note-cell:not(.ghost-note):hover{background:#222}
+.note-cell.ghost-note{
+  background:rgba(0,0,0,.10);
+  border:1px solid rgba(0,0,0,.25);
+}
+.note-cell:not(.ghost-note)::after{background:rgba(255,255,255,.35)}
+.playhead{background:#111;box-shadow:0 0 0 1px #fff,0 0 5px #0008}
+.playhead::before{background:#111;box-shadow:none}
+.transport{color:#444}
+.play-button,.loop-button{border-radius:0}
+.loop-button.active{background:#222;border-color:#222;color:#fff}
+.tempo-readout{color:#222}
+.chord-card{
+  background:#fff;
+  border:1.5px solid #333;
+  border-radius:0;
+  box-shadow:none;
+}
+.chord-card strong{color:#111}
+.chord-card span,.empty-state{color:#666}
+footer{color:#555}
+
+/* Physical-looking monochrome rotary controls. */
+.knob-control{gap:10px}
+.knob-dial{
+  --knob-angle:-135deg;
+  border:2px solid #222;
+  border-radius:50%;
+  background:
+    radial-gradient(circle at 50% 50%,#f8f8f8 0 42%,#222 43% 46%,#d5d5d5 47% 61%,#222 62% 66%,#f4f4f4 67% 73%,#222 74% 77%,#d0d0d0 78% 100%);
+  box-shadow:0 1px 0 #fff,inset 0 1px 2px #0003;
+}
+.knob-dial::before{
+  inset:9px;
+  border:1.5px solid #222;
+  background:linear-gradient(145deg,#fff,#d8d8d8);
+  box-shadow:inset 0 1px 3px #0002;
+}
+.knob-dial::after{
+  inset:15px;
+  border:1px solid #888;
+  background:linear-gradient(145deg,#eee,#c9c9c9);
+}
+.knob-indicator{
+  top:4px;
+  width:3px;
+  height:13px;
+  background:#111;
+  border-radius:0;
+  box-shadow:none;
+}
+.knob-value{
+  color:#171717;
+  font-weight:700;
+  letter-spacing:.6px;
+}
+.knob-control:focus-visible .knob-dial{
+  box-shadow:0 0 0 2px #2225,0 1px 0 #fff,inset 0 1px 2px #0003;
+}
+.knob-control.is-adjusting .knob-dial{
+  filter:contrast(1.08);
+  box-shadow:0 0 0 2px #2223,0 1px 0 #fff,inset 0 1px 2px #0003;
+}
+.bpm-manual{
+  color:#111!important;
+  background:#fff!important;
+  border:1.5px solid #222!important;
+  border-radius:0!important;
+}
+.bpm-manual:focus{
+  border-color:#000!important;
+  box-shadow:0 0 0 1px #000!important;
+}
+@media(max-width:700px){
+  .panel{border-radius:0}
+}
