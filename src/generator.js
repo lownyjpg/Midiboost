@@ -27,15 +27,26 @@
     const chords = [];
     const complexity = settings.complexity === "Simple" ? 1 : settings.complexity === "Advanced" ? 3 : 2;
     const chordPitches = degree => {
-      const rootPitch = 60 + root + scale[degree];
+      const rootPc = (root + scale[degree]) % 12;
       const thirdIndex = degree + 2;
       const fifthIndex = degree + 4;
-      const third = scale[thirdIndex % 7] + Math.floor(thirdIndex / 7) * 12 - scale[degree];
-      const fifth = scale[fifthIndex % 7] + Math.floor(fifthIndex / 7) * 12 - scale[degree];
-      let base = rootPitch;
-      while (base > 71) base -= 12;
-      while (base < 60) base += 12;
-      return [base, base + third, base + fifth];
+      const thirdPc = (root + scale[thirdIndex % 7]) % 12;
+      const fifthPc = (root + scale[fifthIndex % 7]) % 12;
+      const pitchClasses = [rootPc, thirdPc, fifthPc];
+      const candidates = pitchClasses.map(pc =>
+        Array.from({ length: 12 }, (_, i) => 72 + i).filter(pitch => pitch % 12 === pc)
+      );
+      let best = null;
+      for (const a of candidates[0]) {
+        for (const b of candidates[1]) {
+          for (const c of candidates[2]) {
+            const voicing = [a, b, c].sort((x, y) => x - y);
+            const span = voicing[2] - voicing[0];
+            if (!best || span < best.span) best = { notes: voicing, span };
+          }
+        }
+      }
+      return best.notes;
     };
 
     progression.forEach((degree, index) => {
@@ -51,9 +62,10 @@
         notes.push({ pitch, start, duration, velocity: 82 - voice * 4, track: "chords" });
       });
       if (settings.includeBass) {
-        notes.push({ pitch: pitches[0] - 12, start, duration: Math.min(duration, 3.8), velocity: 105, track: "bass" });
+        const bassPitch = 48 + ((root + scale[degree]) % 12);
+        notes.push({ pitch: bassPitch, start, duration: Math.min(duration, 3.8), velocity: 105, track: "bass" });
         if (settings.genre === "Drum & Bass" || settings.genre === "Hybrid Trap" || settings.genre === "Future Bass") {
-          notes.push({ pitch: pitches[0] - 12, start: start + 2, duration: 1.5, velocity: 82, track: "bass" });
+          notes.push({ pitch: bassPitch, start: start + 2, duration: 1.5, velocity: 82, track: "bass" });
         }
       }
     });
