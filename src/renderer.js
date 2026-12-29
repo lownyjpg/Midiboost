@@ -23,6 +23,7 @@ function getSettings() {
     bpm: Math.max(40, Math.min(240, Number($("bpm").value) || 150)),
     bars: Number($("bars").value),
     complexity: $("complexity").value,
+    bassMode: $("bassMode").value,
     includeChords: $("includeChords").checked,
     includeMelody: $("includeMelody").checked,
     includeBass: $("includeBass").checked
