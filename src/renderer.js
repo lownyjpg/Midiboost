@@ -231,13 +231,17 @@ async function exportMidi() {
   else if (result && result.message) setStatus("Export error: " + result.message);
 }
 
-function preview() {
-  if (activeOscillators.length) {
-    activeOscillators.forEach(osc => { try { osc.stop(); } catch (_) {} });
-    activeOscillators = [];
-    clearTimeout(playTimer);
-    $("playBtn").textContent = "▶";
-    setStatus("Preview stopped");
+async function preview() {
+  if (activeOscillators.length && audioContext) {
+    if (audioContext.state === "running") {
+      await audioContext.suspend();
+      $("playBtn").textContent = "▶";
+      setStatus("Preview paused");
+    } else if (audioContext.state === "suspended") {
+      await audioContext.resume();
+      $("playBtn").textContent = "Ⅱ";
+      setStatus("Playing basic preview");
+    }
     return;
   }
   if (!project.notes.length) return;
@@ -285,6 +289,14 @@ document.querySelectorAll(".track-tab").forEach(tab => {
   });
 });
 $("playBtn").addEventListener("click", preview);
+document.addEventListener("keydown", event => {
+  if (event.code !== "Space" || event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
+  const target = event.target;
+  const tag = target && target.tagName ? target.tagName.toLowerCase() : "";
+  if (tag === "input" || tag === "textarea" || tag === "select" || (target && target.isContentEditable)) return;
+  event.preventDefault();
+  preview();
+});
 $("bpm").addEventListener("change", () => { project.bpm = getSettings().bpm; renderRoll(); });
 function focusTrackRange() {
   const trackNotes = project.notes.filter(note => note.track === activeTrack && note.pitch >= 12 && note.pitch <= 96);
@@ -320,10 +332,11 @@ function setZoom(nextZoom, anchorX = null) {
 $("zoomIn").addEventListener("click", () => setZoom(zoom + 0.15));
 $("zoomOut").addEventListener("click", () => setZoom(zoom - 0.15));
 $("rollScroll").addEventListener("wheel", event => {
-  if (!event.ctrlKey) return;
   event.preventDefault();
   const bounds = $("rollScroll").getBoundingClientRect();
-  setZoom(zoom + (event.deltaY < 0 ? 0.1 : -0.1), event.clientX - bounds.left);
+  const direction = event.deltaY < 0 ? 1 : -1;
+  const intensity = event.deltaMode === 1 ? 0.16 : event.deltaMode === 2 ? 0.3 : 0.1;
+  setZoom(zoom + direction * intensity, event.clientX - bounds.left);
 }, { passive: false });
 $("bars").addEventListener("change", () => { project.bars = getSettings().bars; renderRoll(); });
 generate();
