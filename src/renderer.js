@@ -206,6 +206,7 @@ document.querySelectorAll(".track-tab").forEach(tab => {
     activeTrack = tab.dataset.track;
     document.querySelectorAll(".track-tab").forEach(item => item.classList.toggle("active", item === tab));
     renderRoll();
+    focusTrackRange();
   });
 });
 $("playBtn").addEventListener("click", preview);
