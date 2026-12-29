@@ -200,7 +200,7 @@ function renderAll() {
 }
 
 
-let sampleBuffer=null,sampleSelection={start:0,end:1},sampleDragStart=null,sampleSource=null;
+let sampleBuffer=null,sampleSelection={start:0,end:1},sampleDragStart=null,sampleDragMode="new",sampleSource=null,sampleAudioContext=null,samplePlaybackOffset=0,samplePlaybackStartedAt=0;
 function sampleTime(s){s=Math.max(0,s||0);return Math.floor(s/60)+":"+((s%60).toFixed(2).padStart(5,"0"));}
 function sampleInfo(){if(!sampleBuffer)return;const a=sampleSelection.start*sampleBuffer.duration,b=sampleSelection.end*sampleBuffer.duration;$("selectionStart").textContent="Start: "+sampleTime(a);$("selectionEnd").textContent="End: "+sampleTime(b);$("selectionLength").textContent="Length: "+sampleTime(b-a);}
 function drawSample(){
@@ -293,9 +293,30 @@ $("sampleAnalyzeBtn").addEventListener("click",()=>{
  $("sampleStatus").textContent="Detected "+converted.length+" note events · "+bpm+" BPM · added to Melody. Review in Piano Roll, then export MIDI.";
  setStatus("Sample analyzed · "+converted.length+" detected notes");
 });
-$("sampleWaveform").addEventListener("pointerdown",e=>{if(!sampleBuffer)return;const r=$("sampleWaveform").getBoundingClientRect();sampleDragStart=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));$("sampleWaveform").setPointerCapture(e.pointerId);selectSample(sampleDragStart,sampleDragStart+.01);});
-$("sampleWaveform").addEventListener("pointermove",e=>{if(sampleDragStart===null||!sampleBuffer)return;const r=$("sampleWaveform").getBoundingClientRect();selectSample(sampleDragStart,Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)));});
-["pointerup","pointercancel","lostpointercapture"].forEach(type=>$("sampleWaveform").addEventListener(type,()=>{sampleDragStart=null;}));
+$("sampleWaveform").addEventListener("pointerdown",e=>{
+ if(!sampleBuffer)return;
+ const r=$("sampleWaveform").getBoundingClientRect();
+ const x=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));
+ const edgeTolerance=Math.min(.025,14/Math.max(1,r.width));
+ const nearStart=Math.abs(x-sampleSelection.start)<=edgeTolerance;
+ const nearEnd=Math.abs(x-sampleSelection.end)<=edgeTolerance;
+ if(nearStart&&nearEnd)sampleDragMode="new";
+ else if(nearStart)sampleDragMode="start";
+ else if(nearEnd)sampleDragMode="end";
+ else sampleDragMode="new";
+ sampleDragStart=x;
+ $("sampleWaveform").setPointerCapture(e.pointerId);
+ if(sampleDragMode==="new")selectSample(x,x+.01);
+});
+$("sampleWaveform").addEventListener("pointermove",e=>{
+ if(sampleDragStart===null||!sampleBuffer)return;
+ const r=$("sampleWaveform").getBoundingClientRect();
+ const x=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));
+ if(sampleDragMode==="start")selectSample(Math.min(x,sampleSelection.end-.005),sampleSelection.end);
+ else if(sampleDragMode==="end")selectSample(sampleSelection.start,Math.max(x,sampleSelection.start+.005));
+ else selectSample(sampleDragStart,x);
+});
+["pointerup","pointercancel","lostpointercapture"].forEach(type=>$("sampleWaveform").addEventListener(type,()=>{sampleDragStart=null;sampleDragMode="new";}));
 window.addEventListener("resize",drawSample);
 
 function setStatus(message) {
