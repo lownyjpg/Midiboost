@@ -5,6 +5,7 @@ let project = { notes: [], chords: [], bpm: 150, bars: 4 };
 let zoom = 1;
 let audioContext = null;
 let playTimer = null;
+let activeOscillators = [];
 
 const TRACKS = { chords: "Chords", melody: "Melody", bass: "Bassline" };
 const ROW_TOP = 84;
@@ -35,6 +36,15 @@ function renderRoll() {
   grid.style.gridTemplateColumns = `repeat(${totalColumns}, minmax(0, 1fr))`;
   grid.style.gridTemplateRows = "repeat(12, 23px)";
   grid.style.minWidth = `${Math.max(900, totalColumns * 24 * zoom)}px`;
+  grid.style.backgroundSize = `calc(100% / ${totalColumns}) 100%, calc(100% / ${project.bars}) 100%, 100% 23px`;
+  const ruler = $("barRuler");
+  ruler.innerHTML = "";
+  ruler.style.gridTemplateColumns = `repeat(${project.bars}, minmax(0, 1fr))`;
+  for (let bar = 1; bar <= project.bars; bar++) {
+    const label = document.createElement("span");
+    label.textContent = String(bar).padStart(2, "0");
+    ruler.appendChild(label);
+  }
 
   for (let row = 0; row < 12; row++) {
     const pitch = rowTop - row;
@@ -136,6 +146,14 @@ async function exportMidi() {
 }
 
 function preview() {
+  if (activeOscillators.length) {
+    activeOscillators.forEach(osc => { try { osc.stop(); } catch (_) {} });
+    activeOscillators = [];
+    clearTimeout(playTimer);
+    $("playBtn").textContent = "▶";
+    setStatus("Preview stopped");
+    return;
+  }
   if (!project.notes.length) return;
   const AudioContext = window.AudioContext || window.webkitAudioContext;
   if (!AudioContext) return;
@@ -155,11 +173,13 @@ function preview() {
     gain.connect(audioContext.destination);
     osc.start(start);
     osc.stop(end + 0.13);
+    activeOscillators.push(osc);
   });
   $("playBtn").textContent = "Ⅱ";
   setStatus("Playing basic preview");
   clearTimeout(playTimer);
   playTimer = setTimeout(() => {
+    activeOscillators = [];
     $("playBtn").textContent = "▶";
     setStatus("Preview finished");
   }, project.bars * 4 * 60 / project.bpm * 1000);
