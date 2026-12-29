@@ -16,12 +16,15 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Check JavaScript syntax
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Build sampled piano engine
+        run: npm run build:renderer
+      - name: Check Electron JavaScript syntax
         run: |
           node --check src/main.js
           node --check src/preload.js
           node --check src/generator.js
           node --check src/midi.js
-          node --check src/renderer.js
       - name: Run generator and MIDI tests
         run: npm test
