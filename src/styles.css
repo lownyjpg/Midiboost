@@ -58,3 +58,19 @@ body{min-width:0;overflow-x:hidden}
 
 /* Sample Track waveform editor */
 .sample-panel{padding:20px}.sample-heading{gap:16px;align-items:center;margin-bottom:12px}.sample-subtitle{font-size:10px;color:#77797d;margin:6px 0 0}.sample-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.sample-actions .button{font:650 10px Inter,ui-sans-serif,system-ui;display:inline-flex;align-items:center;justify-content:center;min-height:34px}.sample-actions button:disabled{opacity:.35;cursor:not-allowed}.sample-import{cursor:pointer}.sample-meta,.sample-selection-info{display:flex;gap:18px;align-items:center;flex-wrap:wrap;font-size:9px;color:#929398}.sample-meta{padding:10px 0}#sampleBpm{color:#c8eaff}.waveform-wrap{height:150px;position:relative;overflow:hidden;border:1px solid #34363b;border-radius:3px;background:#111316;touch-action:pan-y}#sampleWaveform{display:block;width:100%;height:100%;cursor:crosshair;touch-action:none}.waveform-empty{position:absolute;inset:0;display:grid;place-items:center;padding:12px;text-align:center;color:#696b70;font-size:10px;pointer-events:none}.sample-selection-info{justify-content:space-between;padding:9px 1px 3px;font-variant-numeric:tabular-nums}.sample-status{font-size:9px;color:#77797d;padding-top:8px;border-top:1px solid #292a2d;margin-top:8px}@media(max-width:700px){.sample-heading{align-items:flex-start;flex-direction:column}.sample-actions{width:100%}.sample-actions .button{flex:1}}
+
+
+/* Independent piano roll for audio-to-MIDI extraction. */
+.sample-midi-panel{padding:20px}
+.sample-midi-panel .panel-heading{margin-bottom:12px}
+.sample-midi-info{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:0 0 10px;font-size:9px;color:#85868a}
+.sample-midi-info span:first-child{color:#bfeaff;letter-spacing:.7px}
+.sample-midi-roll{height:260px}
+.sample-midi-roll .piano-keys,.sample-midi-roll .roll-scroll{height:260px}
+.sample-midi-roll .piano-keys{padding-top:24px}
+.sample-midi-roll .piano-key{height:20px;min-height:20px;flex-basis:20px}
+.sample-midi-roll .note-grid{background-size:var(--sample-cell-width,24px) 100%,var(--sample-bar-width,384px) 100%,100% 20px}
+.sample-midi-roll .sample-note-cell{background:#8bdcff;border:1px solid #c5efff;z-index:2;cursor:grab;touch-action:none}
+.sample-midi-roll .sample-note-cell:hover{background:#b8eaff}
+.sample-midi-panel .button{font-size:9px;padding:7px 10px}
+@media(max-width:700px){.sample-midi-info{flex-direction:column;gap:5px}}
