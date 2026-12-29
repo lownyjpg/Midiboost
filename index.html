@@ -34,7 +34,7 @@
             </div>
             <input class="knob-source" id="bpm" type="number" min="40" max="240" value="150">
           </label>
-          <label>BARS<select id="bars"><option>4</option><option>8</option><option>16</option></select></label>
+          <label class="stacked-setting"><span>BARS</span><select id="bars"><option>4</option><option>8</option><option>16</option></select><span class="setting-sub-label">CHORD MODE</span><select id="progressionMode"><option value="Basic" selected>Basic</option><option value="Hard">Hard</option></select></label>
           <label class="knob-field">COMPLEXITY
             <div class="knob-control complexity-knob" data-knob="complexity" role="slider" tabindex="0" aria-label="Complexity" aria-valuemin="0" aria-valuemax="2" aria-valuenow="1">
               <div class="knob-dial"><span class="knob-indicator"></span></div>
@@ -43,7 +43,7 @@
             <select class="knob-source" id="complexity"><option>Simple</option><option selected>Balanced</option><option>Advanced</option></select>
           </label>
         </div>
-        <div class="generation-options"><span class="option-label">GENERATE</span><label class="check-option"><input type="checkbox" id="includeChords" checked> Chords</label><label class="check-option"><input type="checkbox" id="includeMelody" checked> Melody</label><label class="check-option"><input type="checkbox" id="includeBass"> Bassline</label><label class="bass-mode-control">BASS MODE<select id="bassMode"><option value="Basic" selected>Basic</option><option value="Hard">Hard</option></select></label></div>
+        <div class="generation-options"><span class="option-label">GENERATE</span><label class="check-option"><input type="checkbox" id="includeChords" checked> Chords</label><label class="check-option"><input type="checkbox" id="includeMelody" checked> Melody</label><label class="check-option"><input type="checkbox" id="includeBass"> Bassline</label><label class="bass-mode-control"><span>BASS</span><select id="bassMode"><option value="Basic" selected>Basic</option><option value="Hard">Hard</option></select></label></div>
       </section>
 
       <section class="piano-panel panel">
