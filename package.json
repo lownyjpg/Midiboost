@@ -6,11 +6,16 @@
   "author": "Lowny.jpg",
   "license": "MIT",
   "scripts": {
-    "start": "electron .",
-    "dev": "electron .",
-    "test": "node --test"
+    "start": "npm run build:renderer && electron .",
+    "dev": "npm run build:renderer && electron .",
+    "test": "node --test",
+    "build:renderer": "node scripts/build-renderer.js"
   },
   "devDependencies": {
-    "electron": "^45.0.0"
+    "electron": "^45.0.0",
+    "esbuild": "^0.28.2"
+  },
+  "dependencies": {
+    "spessasynth_lib": "4.4.13"
   }
 }
