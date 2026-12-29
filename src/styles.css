@@ -517,3 +517,29 @@ footer{padding:5px 2px}
   width:70px!important;
   height:29px!important;
 }
+
+
+/* Compact selector for the independent bass-generation intensity. */
+.bass-mode-control{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  margin-left:auto;
+  color:#85868a;
+  font-size:8px;
+  letter-spacing:1.1px;
+}
+.bass-mode-control select{
+  min-width:82px;
+  height:27px;
+  padding:0 8px;
+  border:1px solid #3a3b3f;
+  border-radius:3px;
+  background:#202124;
+  color:#ededee;
+  font:inherit;
+  letter-spacing:.3px;
+}
+@media(max-width:760px){
+  .bass-mode-control{margin-left:0}
+}
