@@ -54,9 +54,11 @@
       const start = index * barsPerChord * 4;
       const duration = barsPerChord * 4;
       const chordRoot = NOTES[(root + scale[degree]) % 12];
-      const thirdInterval = pitches[1] - pitches[0];
-      const fifthInterval = pitches[2] - pitches[0];
-      const suffix = thirdInterval === 3 ? "m" : fifthInterval < 7 ? "dim" : "";
+      const thirdIndex = degree + 2;
+      const fifthIndex = degree + 4;
+      const thirdInterval = scale[thirdIndex % 7] + Math.floor(thirdIndex / 7) * 12 - scale[degree];
+      const fifthInterval = scale[fifthIndex % 7] + Math.floor(fifthIndex / 7) * 12 - scale[degree];
+      const suffix = fifthInterval === 6 ? "dim" : fifthInterval === 8 ? "aug" : thirdInterval === 3 ? "m" : "";
       chords.push({ name: chordRoot + suffix, notes: pitches, start, duration });
       if (settings.includeChords) pitches.forEach((pitch, voice) => {
         notes.push({ pitch, start, duration, velocity: 82 - voice * 4, track: "chords" });
