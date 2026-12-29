@@ -6,8 +6,8 @@
   "author": "Lowny.jpg",
   "license": "MIT",
   "scripts": {
-    "start": "npm run build:renderer && electron .",
-    "dev": "npm run build:renderer && electron .",
+    "start": "electron .",
+    "dev": "electron .",
     "test": "node --test",
     "build:renderer": "node scripts/build-renderer.js"
   },
