@@ -25,3 +25,11 @@ body{min-width:0;overflow-x:hidden}
 .note-cell.ghost-note{background:rgba(215,215,216,.18);border:1px solid rgba(230,230,232,.28);opacity:.72;pointer-events:none;z-index:0}
 .note-cell:not(.ghost-note){z-index:2}
 .piano-key{flex:0 0 23px;min-height:23px}
+
+
+/* Piano roll note editing: drag body to move, right edge to resize. */
+.note-cell:not(.ghost-note){position:relative;cursor:grab;touch-action:none;}
+.note-cell:not(.ghost-note):active{cursor:grabbing;}
+.note-cell:not(.ghost-note)::after{content:"";position:absolute;top:0;right:0;width:7px;height:100%;cursor:ew-resize;background:rgba(255,255,255,.22);opacity:0;}
+.note-cell:not(.ghost-note):hover::after,.note-cell.is-resizing::after{opacity:1;}
+.note-cell.is-resizing{cursor:ew-resize;}
