@@ -199,6 +199,34 @@ function renderAll() {
   renderChords();
 }
 
+
+let sampleBuffer=null,sampleSelection={start:0,end:1},sampleDragStart=null,sampleSource=null;
+function sampleTime(s){s=Math.max(0,s||0);return Math.floor(s/60)+":"+((s%60).toFixed(2).padStart(5,"0"));}
+function sampleInfo(){if(!sampleBuffer)return;const a=sampleSelection.start*sampleBuffer.duration,b=sampleSelection.end*sampleBuffer.duration;$("selectionStart").textContent="Start: "+sampleTime(a);$("selectionEnd").textContent="End: "+sampleTime(b);$("selectionLength").textContent="Length: "+sampleTime(b-a);}
+function drawSample(){
+ const c=$("sampleWaveform");if(!c)return;const r=c.getBoundingClientRect(),d=window.devicePixelRatio||1,w=Math.max(1,Math.floor(r.width*d)),h=Math.max(1,Math.floor(r.height*d));c.width=w;c.height=h;const x=c.getContext("2d");x.fillStyle="#111316";x.fillRect(0,0,w,h);if(!sampleBuffer)return;
+ const data=sampleBuffer.getChannelData(0),step=Math.max(1,Math.floor(data.length/w)),mid=h/2,l=sampleSelection.start*w,rr=sampleSelection.end*w;
+ x.fillStyle="#292d33";x.fillRect(0,0,l,h);x.fillRect(rr,0,w-rr,h);x.strokeStyle="#8bdcff";x.lineWidth=Math.max(1,d);x.beginPath();
+ for(let px=0;px<w;px++){let mn=1,mx=-1;for(let i=px*step;i<Math.min(data.length,(px+1)*step);i++){mn=Math.min(mn,data[i]);mx=Math.max(mx,data[i]);}x.moveTo(px+.5,mid-mx*h*.43);x.lineTo(px+.5,mid-mn*h*.43);}x.stroke();
+ x.fillStyle="rgba(255,255,255,.08)";x.fillRect(l,0,rr-l,h);x.strokeStyle="#fff";x.strokeRect(l+.5,.5,Math.max(1,rr-l-1),h-1);x.fillStyle="#fff";x.fillRect(l-2*d,0,4*d,h);x.fillRect(rr-2*d,0,4*d,h);
+}
+function selectSample(a,b){let lo=Math.max(0,Math.min(1,Math.min(a,b))),hi=Math.max(0,Math.min(1,Math.max(a,b)));if(hi-lo<.005)hi=Math.min(1,lo+.005);sampleSelection={start:lo,end:hi};drawSample();sampleInfo();}
+function detectBpm(buffer,start,end){
+ const ch=buffer.getChannelData(0),rate=buffer.sampleRate,fs=Math.floor(rate*.01),from=Math.floor(start*rate),to=Math.min(ch.length,Math.floor(end*rate)),env=[];
+ for(let p=from;p+fs<to;p+=fs){let sum=0;for(let i=p;i<p+fs;i++)sum+=ch[i]*ch[i];env.push(Math.sqrt(sum/fs));}
+ if(env.length<100)return null;const onset=env.map((v,i)=>i?Math.max(0,v-env[i-1]):0),mean=onset.reduce((a,b)=>a+b,0)/onset.length;for(let i=0;i<onset.length;i++)onset[i]=Math.max(0,onset[i]-mean);
+ let best={bpm:0,score:0};for(let bpm=60;bpm<=200;bpm++){const lag=Math.round(60/bpm/.01);let score=0;for(let i=lag;i<onset.length;i++)score+=onset[i]*onset[i-lag];if(score>best.score)best={bpm,score};}return best.bpm||null;
+}
+async function loadSample(file){if(!file)return;try{$("sampleStatus").textContent="Loading audio…";const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw Error("Web Audio is unavailable");audioContext=audioContext||new AC();sampleBuffer=await audioContext.decodeAudioData((await file.arrayBuffer()).slice(0));sampleSelection={start:0,end:1};$("sampleFileName").textContent=file.name;$("sampleDuration").textContent=sampleTime(sampleBuffer.duration);$("samplePlayBtn").disabled=false;$("sampleAnalyzeBtn").disabled=false;$("waveformEmpty").style.display="none";drawSample();sampleInfo();const bpm=detectBpm(sampleBuffer,0,sampleBuffer.duration);$("sampleBpm").textContent=bpm?"BPM: "+bpm:"BPM: not detected";$("sampleStatus").textContent=bpm?"Estimated "+bpm+" BPM. Drag across the waveform to choose a section.":"Audio loaded. BPM could not be estimated; select a longer rhythmic section.";}catch(e){sampleBuffer=null;$("sampleStatus").textContent="Could not load audio: "+e.message;}}
+function playSample(){if(!sampleBuffer||!audioContext)return;if(sampleSource){try{sampleSource.stop();}catch(_){}sampleSource=null;}const s=audioContext.createBufferSource();s.buffer=sampleBuffer;s.connect(audioContext.destination);const a=sampleSelection.start*sampleBuffer.duration,b=sampleSelection.end*sampleBuffer.duration;s.start(0,a,Math.max(.02,b-a));sampleSource=s;s.onended=()=>{if(sampleSource===s)sampleSource=null;};$("sampleStatus").textContent="Playing selection · "+sampleTime(a)+" – "+sampleTime(b);}
+$("sampleFile").addEventListener("change",e=>loadSample(e.target.files&&e.target.files[0]));
+$("samplePlayBtn").addEventListener("click",async()=>{if(audioContext&&audioContext.state==="suspended")await audioContext.resume();playSample();});
+$("sampleAnalyzeBtn").addEventListener("click",()=>{if(!sampleBuffer)return;const bpm=detectBpm(sampleBuffer,sampleSelection.start*sampleBuffer.duration,sampleSelection.end*sampleBuffer.duration);$("sampleBpm").textContent=bpm?"BPM: "+bpm:"BPM: not detected";$("sampleStatus").textContent=bpm?"Selected region analyzed · estimated "+bpm+" BPM (half/double-time is possible).":"Not enough rhythmic information. Try a longer section with a clear beat.";});
+$("sampleWaveform").addEventListener("pointerdown",e=>{if(!sampleBuffer)return;const r=$("sampleWaveform").getBoundingClientRect();sampleDragStart=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));$("sampleWaveform").setPointerCapture(e.pointerId);selectSample(sampleDragStart,sampleDragStart+.01);});
+$("sampleWaveform").addEventListener("pointermove",e=>{if(sampleDragStart===null||!sampleBuffer)return;const r=$("sampleWaveform").getBoundingClientRect();selectSample(sampleDragStart,Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)));});
+["pointerup","pointercancel","lostpointercapture"].forEach(type=>$("sampleWaveform").addEventListener(type,()=>{sampleDragStart=null;}));
+window.addEventListener("resize",drawSample);
+
 function setStatus(message) {
   $("transportLabel").textContent = message;
   $("statusMessage").textContent = "MidiBoost — " + message;
