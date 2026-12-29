@@ -34,7 +34,11 @@
         events.push({ tick: start, data: [0x90 | channel, pitch, Math.max(1, Math.min(127, note.velocity || 90))] });
         events.push({ tick: end, data: [0x80 | channel, pitch, 0] });
       });
-      events.sort((a,b) => a.tick - b.tick || (a.data[0] >= 0x80 && a.data[0] < 0x90 ? -1 : 1));
+      events.sort((a,b) => {
+        if (a.tick !== b.tick) return a.tick - b.tick;
+        const priority = event => event.data[0] >= 0x80 && event.data[0] < 0x90 ? 0 : event.data[0] === 0xff ? 1 : 2;
+        return priority(a) - priority(b);
+      });
       let previous = 0;
       const data = [];
       events.forEach(event => {
