@@ -2,6 +2,8 @@ const $ = (id) => document.getElementById(id);
 
 let activeTrack = "chords";
 let project = { notes: [], chords: [], bpm: 150, bars: 4 };
+let sampleNotes = [];
+let sampleZoom = 1;
 let zoom = 1;
 let audioContext = null;
 let playTimer = null;
@@ -196,7 +198,93 @@ function renderChords() {
 
 function renderAll() {
   renderRoll();
+  renderSampleRoll();
   renderChords();
+}
+
+function renderSampleRoll() {
+  const keys = $("samplePianoKeys"), grid = $("sampleNoteGrid");
+  if (!keys || !grid) return;
+  const minPitch = 36, maxPitch = 96, rowCount = maxPitch - minPitch + 1;
+  const rowHeight = 20, cellWidth = 24 * sampleZoom, totalColumns = Math.max(16, project.bars * 16);
+  const contentWidth = Math.max(900, totalColumns * cellWidth);
+  keys.innerHTML = ""; grid.innerHTML = "";
+  $("sampleRollContent").style.width = contentWidth + "px";
+  $("sampleRollContent").style.minWidth = contentWidth + "px";
+  $("sampleRollContent").style.height = (24 + rowCount * rowHeight) + "px";
+  grid.style.width = contentWidth + "px";
+  grid.style.height = (rowCount * rowHeight) + "px";
+  grid.style.gridTemplateColumns = `repeat(${totalColumns}, ${cellWidth}px)`;
+  grid.style.gridTemplateRows = `repeat(${rowCount}, ${rowHeight}px)`;
+  grid.style.backgroundSize = `${cellWidth}px 100%, ${cellWidth * 16}px 100%, 100% ${rowHeight}px`;
+  const ruler = $("sampleBarRuler");
+  ruler.innerHTML = ""; ruler.style.width = contentWidth + "px";
+  ruler.style.gridTemplateColumns = `repeat(${totalColumns / 16}, ${cellWidth * 16}px)`;
+  for (let bar = 1; bar <= totalColumns / 16; bar++) {
+    const label = document.createElement("span"); label.textContent = String(bar).padStart(2,"0"); ruler.appendChild(label);
+  }
+  const names = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+  for (let pitch = maxPitch; pitch >= minPitch; pitch--) {
+    const key = document.createElement("div");
+    key.className = "piano-key" + ([1,3,6,8,10].includes(pitch % 12) ? " black" : pitch % 12 === 0 ? " c" : "");
+    key.textContent = names[pitch % 12] + Math.floor(pitch / 12);
+    keys.appendChild(key);
+  }
+  sampleNotes.forEach(note => {
+    if (note.pitch < minPitch || note.pitch > maxPitch) return;
+    const block = document.createElement("div");
+    block.className = "note-cell sample-note-cell";
+    block.style.position = "absolute";
+    block.style.left = (note.start * 4 * cellWidth + 1) + "px";
+    block.style.top = ((maxPitch - note.pitch) * rowHeight + 2) + "px";
+    block.style.width = Math.max(4, note.duration * 4 * cellWidth - 3) + "px";
+    block.style.height = (rowHeight - 4) + "px";
+    block.title = note.pitch + " · " + note.duration.toFixed(2) + " beats";
+    block.addEventListener("contextmenu", event => {
+      event.preventDefault(); event.stopPropagation();
+      sampleNotes = sampleNotes.filter(item => item !== note);
+      renderSampleRoll();
+    });
+    block.addEventListener("pointerdown", event => {
+      if (event.button !== 0) return;
+      event.preventDefault(); event.stopPropagation();
+      const startX = event.clientX, startY = event.clientY;
+      const original = {start:note.start,pitch:note.pitch};
+      block.setPointerCapture(event.pointerId);
+      const move = moveEvent => {
+        const dx = (moveEvent.clientX - startX) / (cellWidth * 4);
+        const dy = Math.round((moveEvent.clientY - startY) / rowHeight);
+        block.style.transform = `translate(${dx * 4 * cellWidth}px,${-dy * rowHeight}px)`;
+      };
+      const up = upEvent => {
+        block.removeEventListener("pointermove",move);
+        block.removeEventListener("pointerup",up);
+        block.removeEventListener("pointercancel",up);
+        const dx = (upEvent.clientX - startX) / (cellWidth * 4);
+        const dy = Math.round((upEvent.clientY - startY) / rowHeight);
+        note.start = Math.max(0, Math.round((original.start + dx) * 100) / 100);
+        note.pitch = Math.max(minPitch, Math.min(maxPitch, original.pitch - dy));
+        renderSampleRoll();
+      };
+      block.addEventListener("pointermove",move);
+      block.addEventListener("pointerup",up);
+      block.addEventListener("pointercancel",up);
+    });
+    grid.appendChild(block);
+  });
+  grid.onclick = sampleGridClick;
+  $("sampleMidiCount").textContent = sampleNotes.length + " NOTES";
+}
+
+function sampleGridClick(event) {
+  if (event.target !== $("sampleNoteGrid")) return;
+  const bounds = $("sampleNoteGrid").getBoundingClientRect();
+  const x = event.clientX - bounds.left, y = event.clientY - bounds.top;
+  const cellWidth = 24 * sampleZoom;
+  const beat = Math.max(0, x / (cellWidth * 4));
+  const pitch = Math.max(36, Math.min(96, 96 - Math.floor(y / 20)));
+  sampleNotes.push({pitch,start:Math.round(beat*100)/100,duration:.5,velocity:90,track:"sample"});
+  renderSampleRoll();
 }
 
 
@@ -338,20 +426,19 @@ $("sampleAnalyzeBtn").addEventListener("click",()=>{
  if(!detected.length){$("sampleStatus").textContent="BPM detected, but no stable pitched notes were found. Try a melodic or harmonic section.";return;}
  const maxBeat=(end-start)/(60/bpm);
  const regionBars=Math.max(1,Math.ceil(maxBeat/4));
- const originBeat=0;
- const converted=detected.map(note=>({...note,start:Math.max(0,note.start),duration:Math.max(.08,note.duration)}));
- project.notes=project.notes.filter(note=>note.track!=="melody").concat(converted);
+ sampleNotes=detected.map(note=>({...note,start:Math.max(0,note.start),duration:Math.max(.08,note.duration),track:"sample"}));
  project.bpm=bpm;
  project.bars=Math.max(project.bars,regionBars);
  $("bpm").value=bpm;
  $("bars").value=String([4,8,16].find(value=>value>=project.bars)||16);
  project.bars=Number($("bars").value);
- activeTrack="melody";
- document.querySelectorAll(".track-tab").forEach(tab=>tab.classList.toggle("active",tab.dataset.track==="melody"));
- renderAll();focusTrackRange();
- $("sampleStatus").textContent="Detected "+converted.length+" note events · "+bpm+" BPM · added to Melody. Review in Piano Roll, then export MIDI.";
- setStatus("Sample analyzed · "+converted.length+" detected notes");
+ renderSampleRoll();
+ $("sampleStatus").textContent="Detected "+sampleNotes.length+" note events · "+bpm+" BPM · placed in Extracted MIDI. Your main Melody, Chords and Bass remain unchanged.";
+ setStatus("Sample analyzed · "+sampleNotes.length+" extracted notes");
 });
+$("sampleZoomIn").addEventListener("click",()=>{sampleZoom=Math.min(3,sampleZoom+.15);renderSampleRoll();});
+$("sampleZoomOut").addEventListener("click",()=>{sampleZoom=Math.max(.6,sampleZoom-.15);renderSampleRoll();});
+$("clearSampleMidi").addEventListener("click",()=>{sampleNotes=[];renderSampleRoll();$("sampleStatus").textContent="Extracted MIDI cleared. The main composition was not changed.";});
 $("sampleWaveform").addEventListener("pointerdown",e=>{
  if(!sampleBuffer)return;
  const r=$("sampleWaveform").getBoundingClientRect();
@@ -419,7 +506,7 @@ async function exportMidi() {
     setStatus("Generate a progression or add notes before exporting");
     return;
   }
-  const bytes = MidiFile.encode(project);
+  const bytes = MidiFile.encode({...project, notes:[...project.notes,...sampleNotes]});
   const result = await window.midiBoost.saveMidi(bytes);
   if (result && result.success) setStatus("MIDI exported successfully");
   else if (result && result.message) setStatus("Export error: " + result.message);
