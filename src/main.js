@@ -4,10 +4,11 @@ const fs = require("fs");
 
 function createWindow() {
   const win = new BrowserWindow({
-    width: 1440,
-    height: 920,
-    minWidth: 1050,
-    minHeight: 680,
+    width: 1120,
+    height: 760,
+    minWidth: 900,
+    minHeight: 650,
+    center: true,
     backgroundColor: "#111214",
     title: "MidiBoost",
     autoHideMenuBar: true,
