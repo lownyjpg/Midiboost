@@ -33,13 +33,18 @@ function renderRoll() {
   const totalColumns = totalBeats * 4;
   keys.innerHTML = "";
   grid.innerHTML = "";
-  grid.style.gridTemplateColumns = `repeat(${totalColumns}, minmax(0, 1fr))`;
+  const cellWidth = 24 * zoom;
+  const contentWidth = Math.max(900, totalColumns * cellWidth);
+  $("rollContent").style.width = contentWidth + "px";
+  $("rollContent").style.minWidth = contentWidth + "px";
+  grid.style.width = contentWidth + "px";
+  grid.style.gridTemplateColumns = `repeat(${totalColumns}, ${cellWidth}px)`;
   grid.style.gridTemplateRows = "repeat(12, 23px)";
-  grid.style.minWidth = `${Math.max(900, totalColumns * 24 * zoom)}px`;
-  grid.style.backgroundSize = `calc(100% / ${totalColumns}) 100%, calc(100% / ${project.bars}) 100%, 100% 23px`;
+  grid.style.backgroundSize = `${cellWidth}px 100%, ${cellWidth * 16}px 100%, 100% 23px`;
   const ruler = $("barRuler");
   ruler.innerHTML = "";
-  ruler.style.gridTemplateColumns = `repeat(${project.bars}, minmax(0, 1fr))`;
+  ruler.style.width = contentWidth + "px";
+  ruler.style.gridTemplateColumns = `repeat(${project.bars}, ${cellWidth * 16}px)`;
   for (let bar = 1; bar <= project.bars; bar++) {
     const label = document.createElement("span");
     label.textContent = String(bar).padStart(2, "0");
@@ -119,7 +124,7 @@ function gridClick(event) {
   if (event.target.classList.contains("note-cell")) return;
   const rect = $("noteGrid").getBoundingClientRect();
   const columns = project.bars * 16;
-  const col = Math.max(0, Math.min(columns - 1, Math.floor((event.clientX - rect.left) / (rect.width / columns))));
+  const col = Math.max(0, Math.min(columns - 1, Math.floor((event.clientX - rect.left) / (24 * zoom))));
   const row = Math.max(0, Math.min(11, Math.floor((event.clientY - rect.top) / 23)));
   const snap = $("snap").value;
   const divisions = snap === "1/4" ? 1 : snap === "1/8" ? 2 : 4;
@@ -197,7 +202,23 @@ document.querySelectorAll(".track-tab").forEach(tab => {
 });
 $("playBtn").addEventListener("click", preview);
 $("bpm").addEventListener("change", () => { project.bpm = getSettings().bpm; renderRoll(); });
-$("zoomIn").addEventListener("click", () => { zoom = Math.min(1.8, zoom + 0.15); renderRoll(); });
-$("zoomOut").addEventListener("click", () => { zoom = Math.max(0.7, zoom - 0.15); renderRoll(); });
+function setZoom(nextZoom, anchorX = null) {
+  const scroller = $("rollScroll");
+  const oldWidth = $("rollContent").getBoundingClientRect().width;
+  const anchor = anchorX === null ? scroller.clientWidth / 2 : anchorX;
+  const ratio = oldWidth > 0 ? (scroller.scrollLeft + anchor) / oldWidth : 0;
+  zoom = Math.max(0.6, Math.min(3, Math.round(nextZoom * 100) / 100));
+  renderRoll();
+  const newWidth = $("rollContent").getBoundingClientRect().width;
+  scroller.scrollLeft = Math.max(0, ratio * newWidth - anchor);
+}
+$("zoomIn").addEventListener("click", () => setZoom(zoom + 0.15));
+$("zoomOut").addEventListener("click", () => setZoom(zoom - 0.15));
+$("rollScroll").addEventListener("wheel", event => {
+  if (!event.ctrlKey) return;
+  event.preventDefault();
+  const bounds = $("rollScroll").getBoundingClientRect();
+  setZoom(zoom + (event.deltaY < 0 ? 0.1 : -0.1), event.clientX - bounds.left);
+}, { passive: false });
 $("bars").addEventListener("change", () => { project.bars = getSettings().bars; renderRoll(); });
 generate();
