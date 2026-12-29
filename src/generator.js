@@ -92,16 +92,29 @@
 
     if (settings.includeMelody) {
       const totalBeats = bars * 4;
-      const step = complexity === 1 ? 2 : complexity === 2 ? 1 : 0.5;
+      const step = complexity === 1 ? 1 : complexity === 2 ? 0.5 : 0.25;
+      const arpPattern = [0, 1, 2, 3, 2, 1, 2, 1];
+
       for (let beat = 0; beat < totalBeats; beat += step) {
-        if (Math.random() > (complexity === 1 ? 0.48 : complexity === 2 ? 0.68 : 0.78)) continue;
         const chordIndex = Math.min(3, Math.floor(beat / (totalBeats / 4)));
         const chord = chords[chordIndex];
-        const candidates = chord.notes.map(p => p + 24).concat(scale.map(interval => 84 + root + interval));
-        let pitch = candidates[Math.floor(Math.random() * candidates.length)];
-        while (pitch > 95) pitch -= 12;
+        const chordStart = chordIndex * (totalBeats / 4);
+        const stepInChord = Math.round((beat - chordStart) / step);
+        const noteIndex = arpPattern[stepInChord % arpPattern.length];
+        let pitch = chord.notes[noteIndex] + 12;
+
+        // Mantener el arpegio en un registro agudo y usar solo notas del acorde.
         while (pitch < 84) pitch += 12;
-        notes.push({ pitch, start: beat, duration: step * 0.8, velocity: 70 + Math.floor(Math.random() * 18), track: "melody" });
+        while (pitch > 95) pitch -= 12;
+
+        const accent = stepInChord % 4 === 0 ? 82 : stepInChord % 2 === 0 ? 74 : 68;
+        notes.push({
+          pitch,
+          start: beat,
+          duration: step * 0.82,
+          velocity: accent,
+          track: "melody"
+        });
       }
     }
     return { notes, chords, bpm: settings.bpm, bars };
