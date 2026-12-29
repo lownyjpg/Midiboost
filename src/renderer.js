@@ -1,117 +1,182 @@
 const $ = (id) => document.getElementById(id);
 
-const pitches = [
-  ["C5", false], ["B4", false], ["A#4", true], ["A4", false],
-  ["G#4", true], ["G4", false], ["F#4", true], ["F4", false],
-  ["E4", false], ["D#4", true], ["D4", false], ["C#4", true]
-];
-
 let activeTrack = "chords";
-let notes = { chords: [], melody: [], bass: [] };
+let project = { notes: [], chords: [], bpm: 150, bars: 4 };
 let zoom = 1;
-let playing = false;
+let audioContext = null;
+let playTimer = null;
+
+const TRACKS = { chords: "Chords", melody: "Melody", bass: "Bassline" };
+const ROW_TOP = 84;
+const COLS_PER_BAR = 4;
+
+function getSettings() {
+  return {
+    genre: $("genre").value,
+    key: $("key").value,
+    scale: $("scale").value.toLowerCase().replace(" ", ""),
+    bpm: Math.max(40, Math.min(240, Number($("bpm").value) || 150)),
+    bars: Number($("bars").value),
+    complexity: $("complexity").value,
+    includeChords: $("includeChords").checked,
+    includeMelody: $("includeMelody").checked,
+    includeBass: $("includeBass").checked
+  };
+}
 
 function renderRoll() {
   const keys = $("pianoKeys");
   const grid = $("noteGrid");
+  const totalBeats = project.bars * 4;
+  const totalColumns = totalBeats * 4;
   keys.innerHTML = "";
   grid.innerHTML = "";
-  pitches.forEach(([pitch, black], index) => {
-    const key = document.createElement("div");
-    key.className = "piano-key" + (black ? " black" : pitch.startsWith("C") ? " c" : "");
-    key.textContent = pitch;
-    keys.appendChild(key);
-  });
+  grid.style.gridTemplateColumns = `repeat(${totalColumns}, minmax(0, 1fr))`;
+  grid.style.gridTemplateRows = "repeat(12, 23px)";
+  grid.style.minWidth = `${Math.max(900, totalColumns * 24 * zoom)}px`;
 
-  notes[activeTrack].forEach((note, index) => {
+  for (let row = 0; row < 12; row++) {
+    const pitch = ROW_TOP - row;
+    const names = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+    const key = document.createElement("div");
+    key.className = "piano-key" + ([1,3,6,8,10].includes(pitch % 12) ? " black" : pitch % 12 === 0 ? " c" : "");
+    key.textContent = names[pitch % 12] + (Math.floor(pitch / 12) - 1);
+    keys.appendChild(key);
+  }
+
+  project.notes.filter(note => note.track === activeTrack).forEach(note => {
     const block = document.createElement("div");
+    const col = Math.max(1, Math.round(note.start * 4) + 1);
+    const span = Math.max(1, Math.round(note.duration * 4));
     block.className = "note-cell";
-    block.style.setProperty("--row", note.row);
-    block.style.setProperty("--col", note.col);
-    block.title = "Remove note";
-    block.addEventListener("click", () => {
-      notes[activeTrack].splice(index, 1);
-      renderRoll();
+    block.style.setProperty("--row", ROW_TOP - note.pitch + 1);
+    block.style.setProperty("--col", col);
+    block.style.setProperty("--span", span);
+    block.title = `${note.pitch} · ${note.duration} beats · click to remove`;
+    block.addEventListener("click", event => {
+      event.stopPropagation();
+      project.notes = project.notes.filter(item => item !== note);
+      renderAll();
     });
     grid.appendChild(block);
   });
+
+  $("tempoReadout").textContent = project.bpm + " BPM";
 }
 
 function renderChords() {
   const list = $("chordList");
-  const names = notes.chords.length ? notes.chords.map((_, i) => ["C", "Am", "F", "G"][i % 4]) : [];
-  $("chordCount").textContent = names.length + " CHORDS";
+  $("chordCount").textContent = project.chords.length + " CHORDS";
   list.innerHTML = "";
-  if (!names.length) {
+  if (!project.chords.length) {
     list.innerHTML = '<div class="empty-state">Your generated chords will appear here.</div>';
     return;
   }
-  names.forEach((name, i) => {
+  project.chords.forEach((chord, index) => {
     const card = document.createElement("div");
     card.className = "chord-card";
-    card.innerHTML = "<strong>" + name + "</strong><span>BAR " + (i + 1) + "</span>";
+    const title = document.createElement("strong");
+    const detail = document.createElement("span");
+    title.textContent = chord.name;
+    detail.textContent = "BAR " + (index + 1);
+    card.append(title, detail);
     list.appendChild(card);
   });
 }
 
-$("noteGrid").addEventListener("click", (event) => {
+function renderAll() {
+  renderRoll();
+  renderChords();
+}
+
+function setStatus(message) {
+  $("transportLabel").textContent = message;
+  $("statusMessage").textContent = "MidiBoost — " + message;
+}
+
+function generate() {
+  project = MidiGenerator.generate(getSettings());
+  activeTrack = "chords";
+  document.querySelectorAll(".track-tab").forEach(tab => {
+    tab.classList.toggle("active", tab.dataset.track === activeTrack);
+  });
+  renderAll();
+  setStatus("Progression generated · " + project.notes.length + " notes");
+}
+
+function gridClick(event) {
   if (event.target.classList.contains("note-cell")) return;
   const rect = $("noteGrid").getBoundingClientRect();
-  const col = Math.max(1, Math.min(32, Math.ceil((event.clientX - rect.left) / (rect.width / 32))));
-  const row = Math.max(1, Math.min(12, Math.ceil((event.clientY - rect.top) / 23)));
-  notes[activeTrack].push({ col, row });
-  renderRoll();
-  if (activeTrack === "chords") renderChords();
-});
+  const columns = project.bars * 16;
+  const col = Math.max(0, Math.min(columns - 1, Math.floor((event.clientX - rect.left) / (rect.width / columns))));
+  const row = Math.max(0, Math.min(11, Math.floor((event.clientY - rect.top) / 23)));
+  const snap = $("snap").value;
+  const divisions = snap === "1/4" ? 1 : snap === "1/8" ? 2 : 4;
+  const beat = Math.floor((col / 4) * divisions) / divisions;
+  project.notes.push({
+    pitch: ROW_TOP - row,
+    start: beat,
+    duration: 1 / divisions,
+    velocity: 88,
+    track: activeTrack
+  });
+  renderAll();
+}
 
-document.querySelectorAll(".track-tab").forEach((tab) => {
+async function exportMidi() {
+  if (!project.notes.length) {
+    setStatus("Generate a progression or add notes before exporting");
+    return;
+  }
+  const bytes = MidiFile.encode(project);
+  const result = await window.midiBoost.saveMidi(bytes);
+  if (result && result.success) setStatus("MIDI exported successfully");
+  else if (result && result.message) setStatus("Export error: " + result.message);
+}
+
+function preview() {
+  if (!project.notes.length) return;
+  const AudioContext = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContext) return;
+  audioContext = audioContext || new AudioContext();
+  const now = audioContext.currentTime + 0.05;
+  project.notes.forEach(note => {
+    const osc = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    const start = now + note.start * 60 / project.bpm;
+    const end = start + note.duration * 60 / project.bpm;
+    osc.type = "triangle";
+    osc.frequency.value = 440 * Math.pow(2, (note.pitch - 69) / 12);
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(0.09, start + 0.018);
+    gain.gain.exponentialRampToValueAtTime(0.0001, end + 0.12);
+    osc.connect(gain);
+    gain.connect(audioContext.destination);
+    osc.start(start);
+    osc.stop(end + 0.13);
+  });
+  $("playBtn").textContent = "Ⅱ";
+  setStatus("Playing basic preview");
+  clearTimeout(playTimer);
+  playTimer = setTimeout(() => {
+    $("playBtn").textContent = "▶";
+    setStatus("Preview finished");
+  }, project.bars * 4 * 60 / project.bpm * 1000);
+}
+
+$("generateBtn").addEventListener("click", generate);
+$("exportBtn").addEventListener("click", exportMidi);
+$("noteGrid").addEventListener("click", gridClick);
+document.querySelectorAll(".track-tab").forEach(tab => {
   tab.addEventListener("click", () => {
-    document.querySelector(".track-tab.active").classList.remove("active");
-    tab.classList.add("active");
     activeTrack = tab.dataset.track;
+    document.querySelectorAll(".track-tab").forEach(item => item.classList.toggle("active", item === tab));
     renderRoll();
   });
 });
-
-$("generateBtn").addEventListener("click", () => {
-  const bars = Number($("bars").value);
-  const count = Math.min(bars, 8);
-  notes.chords = [];
-  const chordRows = [[1, 5, 8], [3, 6, 10], [5, 8, 12], [4, 7, 11]];
-  for (let bar = 0; bar < count; bar++) {
-    chordRows[bar % chordRows.length].forEach((row) => {
-      notes.chords.push({ col: bar * 4 + 1, row });
-    });
-  }
-  activeTrack = "chords";
-  document.querySelectorAll(".track-tab").forEach((tab) => tab.classList.toggle("active", tab.dataset.track === "chords"));
-  renderRoll();
-  renderChords();
-  $("transportLabel").textContent = "Starter progression created · preview engine coming next";
-});
-
-$("bpm").addEventListener("input", () => {
-  $("tempoReadout").textContent = ($("bpm").value || "—") + " BPM";
-});
-
-$("playBtn").addEventListener("click", () => {
-  playing = !playing;
-  $("playBtn").textContent = playing ? "Ⅱ" : "▶";
-  $("transportLabel").textContent = playing ? "Playback engine coming in the next step" : "Playback stopped";
-});
-
-$("zoomIn").addEventListener("click", () => {
-  zoom = Math.min(1.5, zoom + 0.1);
-  $("rollContent").style.minWidth = (900 * zoom) + "px";
-});
-$("zoomOut").addEventListener("click", () => {
-  zoom = Math.max(0.8, zoom - 0.1);
-  $("rollContent").style.minWidth = (900 * zoom) + "px";
-});
-
-for (let i = 1; i <= 8; i++) {
-  const bar = document.createElement("span");
-  bar.textContent = String(i).padStart(2, "0");
-  $("barRuler").appendChild(bar);
-}
-renderRoll();
+$("playBtn").addEventListener("click", preview);
+$("bpm").addEventListener("change", () => { project.bpm = getSettings().bpm; renderRoll(); });
+$("zoomIn").addEventListener("click", () => { zoom = Math.min(1.8, zoom + 0.15); renderRoll(); });
+$("zoomOut").addEventListener("click", () => { zoom = Math.max(0.7, zoom - 0.15); renderRoll(); });
+$("bars").addEventListener("change", () => { project.bars = getSettings().bars; renderRoll(); });
+generate();
