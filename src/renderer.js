@@ -447,44 +447,83 @@ function fft(real,imag){
  for(let len=2;len<=n;len<<=1){const angle=-2*Math.PI/len,wr0=Math.cos(angle),wi0=Math.sin(angle);for(let i=0;i<n;i+=len){let wr=1,wi=0;for(let j=0;j<len/2;j++){const u=i+j,v=i+j+len/2,tr=real[v]*wr-imag[v]*wi,ti=real[v]*wi+imag[v]*wr;real[v]=real[u]-tr;imag[v]=imag[u]-ti;real[u]+=tr;imag[u]+=ti;const nextWr=wr*wr0-wi*wi0;wi=wr*wi0+wi*wr0;wr=nextWr;}}}
 }
 function extractSampleNotes(buffer,startSeconds,endSeconds,bpm){
- const channel=buffer.getChannelData(0),rate=buffer.sampleRate,fftSize=4096,hop=Math.max(1024,Math.floor(rate*.12)),notes=[],active=new Map();
+ const channel=buffer.getChannelData(0),rate=buffer.sampleRate,fftSize=8192,hop=Math.max(1024,Math.floor(rate*.09));
  const start=Math.max(0,Math.floor(startSeconds*rate)),end=Math.min(channel.length,Math.floor(endSeconds*rate));
- const secondsPerBeat=60/bpm,frameCount=Math.max(0,Math.floor((end-start-fftSize)/hop)+1);
- if(frameCount<2)return [];
+ const frameCount=Math.max(0,Math.floor((end-start-fftSize)/hop)+1),frames=[];
+ if(frameCount<3)return [];
+ let previousPitch=null;
  for(let frame=0;frame<frameCount;frame++){
   const offset=start+frame*hop,real=new Float64Array(fftSize),imag=new Float64Array(fftSize);
   let rms=0;
   for(let i=0;i<fftSize;i++){const value=channel[offset+i];rms+=value*value;real[i]=value*(.5-.5*Math.cos(2*Math.PI*i/(fftSize-1)));}
   rms=Math.sqrt(rms/fftSize);
-  if(rms<.006){for(const [pitch,item] of active){if(frame-item.lastFrame>1){if(frame-item.startFrame>=1)notes.push(item.note);active.delete(pitch);}}continue;}
+  if(rms<.004){frames.push({pitch:null,rms});continue;}
   fft(real,imag);
   const magnitudes=new Float64Array(fftSize/2);
   for(let k=1;k<magnitudes.length;k++)magnitudes[k]=Math.hypot(real[k],imag[k]);
   const candidates=[];
-  for(let pitch=36;pitch<=96;pitch++){
+  for(let pitch=45;pitch<=88;pitch++){
    const freq=440*Math.pow(2,(pitch-69)/12),bin=freq*fftSize/rate;
-   let score=0;
-   for(let harmonic=1;harmonic<=4;harmonic++){const center=Math.round(bin*harmonic);if(center>=magnitudes.length)break;let peak=0;for(let k=Math.max(1,center-1);k<=Math.min(magnitudes.length-1,center+1);k++)peak=Math.max(peak,magnitudes[k]);score+=peak/harmonic;}
+   let fundamental=0,harmonics=0;
+   for(let harmonic=1;harmonic<=5;harmonic++){
+    const center=Math.round(bin*harmonic);if(center>=magnitudes.length)break;
+    let peak=0;for(let k=Math.max(1,center-1);k<=Math.min(magnitudes.length-1,center+1);k++)peak=Math.max(peak,magnitudes[k]);
+    if(harmonic===1)fundamental=peak;else harmonics+=peak/(harmonic*harmonic);
+   }
+   const score=fundamental*1.35+harmonics*.55;
    candidates.push({pitch,score});
   }
-  candidates.sort((a,b)=>b.score-a.score);
-  const frameMax=candidates[0]?.score||0,chosen=[];
-  for(const candidate of candidates){
-   if(chosen.length>=4||candidate.score<frameMax*.22)break;
-   if(chosen.every(item=>Math.abs(item.pitch-candidate.pitch)>1))chosen.push(candidate);
-  }
-  const current=new Set(chosen.map(item=>item.pitch));
-  for(const [pitch,item] of active){
-   if(!current.has(pitch)||frame-item.lastFrame>1){if(frame-item.startFrame>=1)notes.push(item.note);active.delete(pitch);}
-  }
-  for(const item of chosen){
-   if(!active.has(item.pitch))active.set(item.pitch,{startFrame:frame,lastFrame:frame,note:{pitch:item.pitch,startFrame:frame,endFrame:frame,pitch:item.pitch,start:0,duration:0,velocity:Math.max(45,Math.min(115,Math.round(65+rms*900))),track:"melody"}});
-   active.get(item.pitch).lastFrame=frame;active.get(item.pitch).note.endFrame=frame;
+  const maxScore=Math.max(...candidates.map(c=>c.score),1e-9);
+  candidates.forEach(c=>c.normalized=c.score/maxScore);
+  candidates.sort((a,b)=>{
+   const costA=1-a.normalized+(previousPitch===null?0:Math.abs(a.pitch-previousPitch)*.035);
+   const costB=1-b.normalized+(previousPitch===null?0:Math.abs(b.pitch-previousPitch)*.035);
+   return costA-costB;
+  });
+  const best=candidates[0];
+  const confidence=best.normalized;
+  const pitch=confidence<.24?null:best.pitch;
+  frames.push({pitch,rms,confidence});
+  if(pitch!==null)previousPitch=pitch;
+ }
+ // Smooth brief spectral jumps so harmonics do not become false melody notes.
+ const smoothed=frames.map((frame,i)=>{
+  const window=frames.slice(Math.max(0,i-1),Math.min(frames.length,i+2)).map(x=>x.pitch).filter(x=>x!==null).sort((a,b)=>a-b);
+  return window.length?window[Math.floor(window.length/2)]:null;
+ });
+ // Fill tiny gaps and suppress note changes that last only one analysis frame.
+ for(let i=1;i<smoothed.length-1;i++){
+  if(smoothed[i]===null&&smoothed[i-1]!==null&&smoothed[i+1]!==null)smoothed[i]=smoothed[i-1];
+  else if(smoothed[i]!==null&&smoothed[i-1]===smoothed[i+1]&&smoothed[i]!==smoothed[i-1])smoothed[i]=smoothed[i-1];
+ }
+ const segments=[];
+ let current=null;
+ for(let i=0;i<smoothed.length;i++){
+  const pitch=smoothed[i];
+  if(pitch===null){if(current){segments.push(current);current=null;}continue;}
+  if(!current||current.pitch!==pitch){
+   if(current)segments.push(current);
+   current={pitch,startFrame:i,endFrame:i,energy:frames[i].rms};
+  }else{current.endFrame=i;current.energy=Math.max(current.energy,frames[i].rms);}
+ }
+ if(current)segments.push(current);
+ // Merge very short detections into the neighboring note.
+ for(let i=segments.length-1;i>=0;i--){
+  const segment=segments[i];
+  if(segment.endFrame-segment.startFrame+1<2&&segments.length>1){
+   const target=i>0?segments[i-1]:segments[i+1];
+   target.endFrame=Math.max(target.endFrame,segment.endFrame);
+   segments.splice(i,1);
   }
  }
- for(const [pitch,item] of active){if(frameCount-item.startFrame>=1)notes.push(item.note);}
- const frameSeconds=hop/rate;
- return notes.map(note=>{const startTime=note.startFrame*frameSeconds;return {pitch:note.pitch,start:Math.max(0,(startTime/secondsPerBeat)),duration:Math.max(.08,Math.min(2,((note.endFrame-note.startFrame+1)*frameSeconds)/secondsPerBeat)),velocity:note.velocity,track:"melody"};});
+ const secondsPerBeat=60/bpm,frameSeconds=hop/rate;
+ return segments.map(segment=>({
+  pitch:segment.pitch,
+  start:Math.max(0,segment.startFrame*frameSeconds/secondsPerBeat),
+  duration:Math.max(.12,Math.min(2.5,(segment.endFrame-segment.startFrame+1)*frameSeconds/secondsPerBeat)),
+  velocity:Math.max(55,Math.min(110,Math.round(70+segment.energy*500))),
+  track:"melody"
+ }));
 }
 
 $("sampleAnalyzeBtn").addEventListener("click",()=>{
