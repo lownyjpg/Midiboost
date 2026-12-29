@@ -29,7 +29,7 @@ function renderRoll() {
   const keys = $("pianoKeys");
   const grid = $("noteGrid");
   const totalBeats = project.bars * 4;
-  const rowTop = activeTrack === "chords" ? 79 : activeTrack === "melody" ? 95 : 59;
+  const rowTop = activeTrack === "chords" ? 83 : activeTrack === "melody" ? 95 : 59;
   const totalColumns = totalBeats * 4;
   keys.innerHTML = "";
   grid.innerHTML = "";
@@ -125,7 +125,7 @@ function gridClick(event) {
   const divisions = snap === "1/4" ? 1 : snap === "1/8" ? 2 : 4;
   const beat = Math.floor((col / 4) * divisions) / divisions;
   project.notes.push({
-    pitch: (activeTrack === "chords" ? 71 : activeTrack === "melody" ? 95 : 48) - row,
+    pitch: (activeTrack === "chords" ? 83 : activeTrack === "melody" ? 95 : 59) - row,
     start: beat,
     duration: 1 / divisions,
     velocity: 88,
