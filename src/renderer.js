@@ -253,14 +253,14 @@ function animatePlayhead() {
   if (!playhead) return;
 
   if (!loopEnabled && elapsed >= cycleDuration) {
-    playhead.style.left = (totalBeats * 24 * zoom) + "px";
+    playhead.style.left = (totalBeats * 4 * 24 * zoom) + "px";
     playhead.style.opacity = "0";
     playheadFrame = null;
     return;
   }
 
   const beat = loopEnabled ? (elapsed % cycleDuration) / (60 / project.bpm) : elapsed / (60 / project.bpm);
-  playhead.style.left = (beat * 24 * zoom) + "px";
+  playhead.style.left = (beat * 4 * 24 * zoom) + "px";
   playhead.style.opacity = "1";
   playheadFrame = requestAnimationFrame(animatePlayhead);
 }
