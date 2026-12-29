@@ -1,0 +1,15 @@
+{
+  "name": "midiboost",
+  "version": "0.1.0",
+  "description": "MIDI Generator Boost",
+  "main": "src/main.js",
+  "author": "Lowny.jpg",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^45.0.0"
+  }
+}
