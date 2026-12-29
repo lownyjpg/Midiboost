@@ -19,12 +19,40 @@
     majorpentatonic: [[0,3,4,2],[0,2,3,4]]
   };
   const TRIADS = [[0,2,4],[1,3,5],[2,4,6],[3,5,0],[4,6,1],[5,0,2],[6,1,3]];
+  const HARD_PROGRESSIONS = {
+    "Drum & Bass": [[0,5,3,6],[0,3,5,4],[6,4,0,5],[0,6,2,5]],
+    "Hybrid Trap": [[0,6,3,5],[0,4,6,5],[0,5,2,6],[6,5,3,0]],
+    "Future Bass": [[0,3,5,4],[6,4,0,5],[0,5,3,6],[2,5,0,6]],
+    "Dubstep": [[0,6,5,3],[0,3,6,4],[0,5,2,6],[6,3,0,5]],
+    "Melodic Dubstep": [[0,5,3,6],[6,4,0,3],[0,3,5,2],[5,3,0,6]],
+    "Phonk": [[0,5,6,4],[0,3,6,5],[6,5,3,0],[0,4,5,3]],
+    "Bass House": [[0,3,4,5],[0,5,2,3],[6,4,0,5],[0,2,5,3]],
+    "House": [[0,3,5,4],[0,4,5,3],[6,2,0,5],[0,5,1,4]],
+    "Trap": [[0,6,3,5],[0,5,6,4],[6,5,3,0],[0,3,2,6]],
+    "Reggaeton": [[0,5,3,4],[0,3,6,5],[6,4,0,5],[0,4,5,3]]
+  };
+  const HARD_SCALE_PROGRESSIONS = {
+    major: [[0,5,2,6],[0,3,6,2],[6,4,1,5],[0,2,5,3]],
+    minor: [[0,6,2,5],[0,3,5,2],[6,4,1,3],[0,2,6,4]],
+    dorian: [[0,4,1,5],[0,5,2,3],[6,2,4,0],[0,3,5,1]],
+    phrygian: [[0,4,2,5],[0,5,3,1],[6,2,0,4],[0,3,6,2]],
+    harmonicminor: [[0,4,2,6],[0,5,3,1],[6,2,4,0],[0,3,5,2]],
+    minorpentatonic: [[0,3,1,4],[0,2,4,1],[4,2,0,3],[0,1,3,2]],
+    majorpentatonic: [[0,3,1,4],[0,2,4,3],[4,1,0,2],[0,3,2,4]]
+  };
 
   function generate(settings) {
     const scaleName = SCALE[settings.scale] ? settings.scale : "minor";
     const scale = SCALE[scaleName];
     const root = NOTES.indexOf(settings.key);
-    const progression = PROGRESSIONS[scaleName][Math.floor(Math.random() * PROGRESSIONS[scaleName].length)];
+    const progressionMode = settings.progressionMode === "Hard" ? "Hard" : "Basic";
+    const genreProgressions = HARD_PROGRESSIONS[settings.genre] || HARD_PROGRESSIONS["Future Bass"];
+    const hardCandidates = [
+      ...genreProgressions,
+      ...HARD_SCALE_PROGRESSIONS[scaleName]
+    ].map(item => item.map(degree => degree % scale.length));
+    const progressionPool = progressionMode === "Hard" ? hardCandidates : PROGRESSIONS[scaleName];
+    const progression = progressionPool[Math.floor(Math.random() * progressionPool.length)];
     const bars = settings.bars;
     const barsPerChord = bars / 4;
     const notes = [];
