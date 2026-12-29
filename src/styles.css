@@ -480,3 +480,40 @@ footer{padding:5px 2px}
   .workspace{padding:15px 14px 10px}
   .settings-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 12px}
 }
+
+
+/* Place the manual BPM field beside the dial, centered as one control pair. */
+.knob-field:has(.bpm-manual) .knob-control{
+  display:grid;
+  grid-template-columns:54px 76px;
+  grid-template-rows:54px 20px;
+  justify-content:center;
+  align-content:center;
+  align-items:center;
+  column-gap:13px;
+  row-gap:3px;
+  min-height:91px;
+  padding:0;
+}
+.knob-field:has(.bpm-manual) .knob-dial{
+  grid-column:1;
+  grid-row:1;
+  justify-self:center;
+}
+.knob-field:has(.bpm-manual) .knob-value{
+  grid-column:1;
+  grid-row:2;
+  justify-self:center;
+  min-width:0;
+  text-align:center;
+  font-size:10px;
+}
+.knob-field:has(.bpm-manual) .bpm-manual{
+  position:static;
+  grid-column:2;
+  grid-row:1;
+  justify-self:center;
+  transform:none;
+  width:70px!important;
+  height:29px!important;
+}
