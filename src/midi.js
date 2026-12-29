@@ -24,11 +24,9 @@
     const trackNames = ["chords", "melody", "bass"];
     const tracks = trackNames.map((track, channel) => {
       const events = [];
-      if (channel === 0) {
-        const label = "Chords";
-        events.push({ tick: 0, data: [0xff,0x03,...variableLength(label.length),...label.split("").map(c => c.charCodeAt(0))] });
-        events.push({ tick: 0, data: [0xff,0x51,0x03,(tempo >> 16) & 255,(tempo >> 8) & 255,tempo & 255] });
-      }
+      const label = track === "chords" ? "Chords" : track === "melody" ? "Melody" : "Bassline";
+      events.push({ tick: 0, data: [0xff,0x03,...variableLength(label.length),...label.split("").map(c => c.charCodeAt(0))] });
+      if (channel === 0) events.push({ tick: 0, data: [0xff,0x51,0x03,(tempo >> 16) & 255,(tempo >> 8) & 255,tempo & 255] });
       project.notes.filter(note => note.track === track).forEach(note => {
         const start = Math.max(0, Math.round(note.start * ppq));
         const end = Math.max(start + 1, Math.round((note.start + note.duration) * ppq));
@@ -36,7 +34,7 @@
         events.push({ tick: start, data: [0x90 | channel, pitch, Math.max(1, Math.min(127, note.velocity || 90))] });
         events.push({ tick: end, data: [0x80 | channel, pitch, 0] });
       });
-      events.sort((a,b) => a.tick - b.tick);
+      events.sort((a,b) => a.tick - b.tick || (a.data[0] >= 0x80 && a.data[0] < 0x90 ? -1 : 1));
       let previous = 0;
       const data = [];
       events.forEach(event => {
