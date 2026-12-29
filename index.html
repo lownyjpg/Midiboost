@@ -26,7 +26,7 @@
         <div class="settings-grid">
           <label>GENRE<select id="genre"><option>Future Bass</option><option>Drum & Bass</option><option>Hybrid Trap</option><option>Dubstep</option><option>Melodic Dubstep</option><option>Phonk</option><option>Bass House</option><option>House</option><option>Trap</option></select></label>
           <label>KEY<select id="key"><option>C</option><option>C#</option><option>D</option><option>D#</option><option>E</option><option>F</option><option>F#</option><option>G</option><option>G#</option><option>A</option><option>A#</option><option>B</option></select></label>
-          <label>SCALE<select id="scale"><option>Minor</option><option>Major</option><option>Dorian</option><option>Phrygian</option><option>Harmonic Minor</option></select></label>
+          <label>SCALE<select id="scale"><option>Minor</option><option>Major</option><option>Dorian</option><option>Phrygian</option><option>Harmonic Minor</option><option>Minor Pentatonic</option><option>Major Pentatonic</option></select></label>
           <label>BPM<input id="bpm" type="number" min="40" max="240" value="150"></label>
           <label>BARS<select id="bars"><option>4</option><option>8</option><option>16</option></select></label>
           <label>COMPLEXITY<select id="complexity"><option>Simple</option><option selected>Balanced</option><option>Advanced</option></select></label>
@@ -35,7 +35,7 @@
       </section>
 
       <section class="piano-panel panel">
-        <div class="panel-heading piano-heading"><div><p class="eyebrow">02 / EDITOR</p><h2>Piano Roll</h2></div><div class="editor-tools"><span class="tool-label">SNAP</span><select id="snap"><option>1/4</option><option selected>1/8</option><option>1/16</option></select><span class="tool-label">ZOOM</span><button class="icon-button" id="zoomOut">−</button><button class="icon-button" id="zoomIn">+</button></div></div>
+        <div class="panel-heading piano-heading"><div><p class="eyebrow">02 / EDITOR</p><h2>Piano Roll</h2></div><div class="editor-tools"><span class="tool-label">SNAP</span><select id="snap"><option>Free</option><option>1/4</option><option selected>1/8</option><option>1/16</option></select><span class="tool-label">ZOOM</span><button class="icon-button" id="zoomOut">−</button><button class="icon-button" id="zoomIn">+</button></div></div>
         <div class="roll-toolbar"><div class="track-tabs"><button class="track-tab active" data-track="chords">Chords</button><button class="track-tab" data-track="melody">Melody</button><button class="track-tab" data-track="bass">Bass</button></div><div class="roll-hint">C1–C8 range · Other tracks appear as ghost notes</div></div>
         <div class="roll-wrap"><div class="piano-keys" id="pianoKeys"></div><div class="roll-scroll" id="rollScroll"><div class="roll-content" id="rollContent"><div class="bar-ruler" id="barRuler"></div><div class="note-grid" id="noteGrid"></div></div></div></div>
         <div class="transport"><button class="play-button" id="playBtn">▶</button><span id="transportLabel">Ready to compose</span><div class="transport-spacer"></div><span class="tempo-readout" id="tempoReadout">150 BPM</span></div>
