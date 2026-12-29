@@ -27,9 +27,21 @@
           <label>GENRE<select id="genre"><option>Future Bass</option><option>Drum & Bass</option><option>Hybrid Trap</option><option>Dubstep</option><option>Melodic Dubstep</option><option>Phonk</option><option>Bass House</option><option>House</option><option>Trap</option><option>Reggaeton</option></select></label>
           <label>KEY<select id="key"><option>C</option><option>C#</option><option>D</option><option>D#</option><option>E</option><option>F</option><option>F#</option><option>G</option><option>G#</option><option>A</option><option>A#</option><option>B</option></select></label>
           <label>SCALE<select id="scale"><option>Minor</option><option>Major</option><option>Dorian</option><option>Phrygian</option><option>Harmonic Minor</option><option>Minor Pentatonic</option><option>Major Pentatonic</option></select></label>
-          <label>BPM<input id="bpm" type="number" min="40" max="240" value="150"></label>
+          <label class="knob-field">BPM
+            <div class="knob-control" data-knob="bpm" role="slider" tabindex="0" aria-label="Tempo" aria-valuemin="40" aria-valuemax="240" aria-valuenow="150">
+              <div class="knob-dial"><span class="knob-indicator"></span></div>
+              <span class="knob-value" id="bpmReadout">150</span>
+            </div>
+            <input class="knob-source" id="bpm" type="number" min="40" max="240" value="150">
+          </label>
           <label>BARS<select id="bars"><option>4</option><option>8</option><option>16</option></select></label>
-          <label>COMPLEXITY<select id="complexity"><option>Simple</option><option selected>Balanced</option><option>Advanced</option></select></label>
+          <label class="knob-field">COMPLEXITY
+            <div class="knob-control complexity-knob" data-knob="complexity" role="slider" tabindex="0" aria-label="Complexity" aria-valuemin="0" aria-valuemax="2" aria-valuenow="1">
+              <div class="knob-dial"><span class="knob-indicator"></span></div>
+              <span class="knob-value" id="complexityReadout">BALANCED</span>
+            </div>
+            <select class="knob-source" id="complexity"><option>Simple</option><option selected>Balanced</option><option>Advanced</option></select>
+          </label>
         </div>
         <div class="generation-options"><span class="option-label">GENERATE</span><label class="check-option"><input type="checkbox" id="includeChords" checked> Chords</label><label class="check-option"><input type="checkbox" id="includeMelody" checked> Melody</label><label class="check-option"><input type="checkbox" id="includeBass"> Bassline</label></div>
       </section>
