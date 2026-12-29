@@ -306,12 +306,21 @@ async function playExtractedMidi() {
       const end = origin + (note.start + note.duration) * (60 / project.bpm);
       oscillator.type = "triangle";
       oscillator.frequency.value = 440 * Math.pow(2, (note.pitch - 69) / 12);
+      const tone = sampleMidiAudioContext.createOscillator();
+      const toneGain = sampleMidiAudioContext.createGain();
+      tone.type = "sine";
+      tone.frequency.value = oscillator.frequency.value * 2;
+      toneGain.gain.setValueAtTime(.0001, start);
+      toneGain.gain.exponentialRampToValueAtTime(.012, start + .018);
+      toneGain.gain.exponentialRampToValueAtTime(.0001, end + .05);
       gain.gain.setValueAtTime(.0001, start);
-      gain.gain.exponentialRampToValueAtTime(.075, start + .015);
-      gain.gain.setValueAtTime(.075, Math.max(start + .02, end - .025));
-      gain.gain.exponentialRampToValueAtTime(.0001, end + .06);
+      gain.gain.exponentialRampToValueAtTime(.085, start + .012);
+      gain.gain.setValueAtTime(.052, Math.max(start + .025, end - .045));
+      gain.gain.exponentialRampToValueAtTime(.0001, end + .07);
       oscillator.connect(gain); gain.connect(sampleMidiAudioContext.destination);
-      oscillator.start(start); oscillator.stop(end + .07);
+      tone.connect(toneGain); toneGain.connect(sampleMidiAudioContext.destination);
+      oscillator.start(start); oscillator.stop(end + .08);
+      tone.start(start); tone.stop(end + .06);
     });
     button.dataset.started = "true";
     clearTimeout(sampleMidiPlaybackTimer);
@@ -489,7 +498,7 @@ $("sampleAnalyzeBtn").addEventListener("click",()=>{
  if(!detected.length){$("sampleStatus").textContent="BPM detected, but no stable pitched notes were found. Try a melodic or harmonic section.";return;}
  const maxBeat=(end-start)/(60/bpm);
  const regionBars=Math.max(1,Math.ceil(maxBeat/4));
- sampleNotes=detected.map(note=>({...note,pitch:Math.max(24,Math.min(84,note.pitch-24)),start:Math.max(0,note.start),duration:Math.max(.08,note.duration),track:"sample"}));
+ sampleNotes=detected.map(note=>({...note,pitch:Math.max(24,Math.min(84,note.pitch-12)),start:Math.max(0,note.start),duration:Math.max(.08,note.duration),track:"sample"}));
  if(sampleMidiAudioContext)sampleMidiAudioContext.suspend();
  clearTimeout(sampleMidiPlaybackTimer);
  $("sampleMidiPlayBtn").disabled=false;
