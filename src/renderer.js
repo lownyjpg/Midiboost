@@ -217,10 +217,69 @@ function detectBpm(buffer,start,end){
  if(env.length<100)return null;const onset=env.map((v,i)=>i?Math.max(0,v-env[i-1]):0),mean=onset.reduce((a,b)=>a+b,0)/onset.length;for(let i=0;i<onset.length;i++)onset[i]=Math.max(0,onset[i]-mean);
  let best={bpm:0,score:0};for(let bpm=60;bpm<=200;bpm++){const lag=Math.round(60/bpm/.01);let score=0;for(let i=lag;i<onset.length;i++)score+=onset[i]*onset[i-lag];if(score>best.score)best={bpm,score};}return best.bpm||null;
 }
-async function loadSample(file){if(!file)return;try{$("sampleStatus").textContent="Loading audio…";const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw Error("Web Audio is unavailable");audioContext=audioContext||new AC();sampleBuffer=await audioContext.decodeAudioData((await file.arrayBuffer()).slice(0));sampleSelection={start:0,end:1};$("sampleFileName").textContent=file.name;$("sampleDuration").textContent=sampleTime(sampleBuffer.duration);$("samplePlayBtn").disabled=false;$("sampleAnalyzeBtn").disabled=false;$("waveformEmpty").style.display="none";drawSample();sampleInfo();const bpm=detectBpm(sampleBuffer,0,sampleBuffer.duration);$("sampleBpm").textContent=bpm?"BPM: "+bpm:"BPM: not detected";$("sampleStatus").textContent=bpm?"Estimated "+bpm+" BPM. Drag across the waveform to choose a section.":"Audio loaded. BPM could not be estimated; select a longer rhythmic section.";}catch(e){sampleBuffer=null;$("sampleStatus").textContent="Could not load audio: "+e.message;}}
-function playSample(){if(!sampleBuffer||!audioContext)return;if(sampleSource){try{sampleSource.stop();}catch(_){}sampleSource=null;}const s=audioContext.createBufferSource();s.buffer=sampleBuffer;s.connect(audioContext.destination);const a=sampleSelection.start*sampleBuffer.duration,b=sampleSelection.end*sampleBuffer.duration;s.start(0,a,Math.max(.02,b-a));sampleSource=s;s.onended=()=>{if(sampleSource===s)sampleSource=null;};$("sampleStatus").textContent="Playing selection · "+sampleTime(a)+" – "+sampleTime(b);}
+function stopSamplePlayback(reset=true){
+ if(sampleSource){const source=sampleSource;sampleSource=null;source.onended=null;try{source.stop();}catch(_){}}
+ if(reset)samplePlaybackOffset=0;
+ $("samplePlayBtn").textContent="▶ Play selection";
+}
+async function loadSample(file){
+ if(!file)return;
+ try{
+  stopSamplePlayback();
+  $("sampleStatus").textContent="Loading audio…";
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC)throw Error("Web Audio is unavailable");
+  sampleAudioContext=sampleAudioContext||new AC();
+  sampleBuffer=await sampleAudioContext.decodeAudioData((await file.arrayBuffer()).slice(0));
+  sampleSelection={start:0,end:1};
+  $("sampleFileName").textContent=file.name;
+  $("sampleDuration").textContent=sampleTime(sampleBuffer.duration);
+  $("samplePlayBtn").disabled=false;
+  $("sampleAnalyzeBtn").disabled=false;
+  $("waveformEmpty").style.display="none";
+  drawSample();sampleInfo();
+  const bpm=detectBpm(sampleBuffer,0,sampleBuffer.duration);
+  $("sampleBpm").textContent=bpm?"BPM: "+bpm:"BPM: not detected";
+  $("sampleStatus").textContent=bpm?"Estimated "+bpm+" BPM. Drag across the waveform to choose a section.":"Audio loaded. BPM could not be estimated; select a longer rhythmic section.";
+ }catch(e){sampleBuffer=null;$("sampleStatus").textContent="Could not load audio: "+e.message;}
+}
+function playSample(){
+ if(!sampleBuffer||!sampleAudioContext)return;
+ const start=sampleSelection.start*sampleBuffer.duration;
+ const end=sampleSelection.end*sampleBuffer.duration;
+ if(sampleSource){
+  const source=sampleSource;
+  samplePlaybackOffset=Math.min(end,samplePlaybackOffset+sampleAudioContext.currentTime-samplePlaybackStartedAt);
+  sampleSource=null;
+  source.onended=null;
+  try{source.stop();}catch(_){}
+  $("samplePlayBtn").textContent="▶ Play selection";
+  $("sampleStatus").textContent="Sample paused · "+sampleTime(samplePlaybackOffset);
+  return;
+ }
+ if(samplePlaybackOffset<start||samplePlaybackOffset>=end)samplePlaybackOffset=start;
+ const source=sampleAudioContext.createBufferSource();
+ source.buffer=sampleBuffer;
+ source.connect(sampleAudioContext.destination);
+ sampleSource=source;
+ samplePlaybackStartedAt=sampleAudioContext.currentTime;
+ source.onended=()=>{
+  if(sampleSource===source){
+   sampleSource=null;samplePlaybackOffset=0;
+   $("samplePlayBtn").textContent="▶ Play selection";
+   $("sampleStatus").textContent="Sample playback finished.";
+  }
+ };
+ source.start(0,samplePlaybackOffset,Math.max(.02,end-samplePlaybackOffset));
+ $("samplePlayBtn").textContent="Ⅱ Pause";
+ $("sampleStatus").textContent="Playing sample · "+sampleTime(samplePlaybackOffset)+" – "+sampleTime(end);
+}
 $("sampleFile").addEventListener("change",e=>loadSample(e.target.files&&e.target.files[0]));
-$("samplePlayBtn").addEventListener("click",async()=>{if(audioContext&&audioContext.state==="suspended")await audioContext.resume();playSample();});
+$("samplePlayBtn").addEventListener("click",async()=>{
+ if(!sampleAudioContext)return;
+ if(sampleAudioContext.state==="suspended")await sampleAudioContext.resume();
+ playSample();
+});
 
 function fft(real,imag){
  const n=real.length;
