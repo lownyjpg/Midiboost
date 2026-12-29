@@ -18,7 +18,7 @@
     <main class="workspace">
       <section class="heading-row">
         <div><p class="eyebrow">COMPOSITION STUDIO</p><h1>MIDI Generator</h1><p class="subheading">Build musical ideas. Export them to your DAW.</p></div>
-        <button class="button button-primary" id="generateBtn">Generate MIDI <span>↗</span></button>
+        <div class="header-actions"><button class="button button-secondary" id="exportBtn">Export .MID <span>↓</span></button><button class="button button-primary" id="generateBtn">Generate MIDI <span>↗</span></button></div>
       </section>
 
       <section class="generator-panel panel">
@@ -42,9 +42,11 @@
       </section>
 
       <section class="chords-panel panel"><div class="panel-heading compact"><div><p class="eyebrow">03 / PROGRESSION</p><h2>Chord progression</h2></div><span class="panel-note" id="chordCount">0 CHORDS</span></div><div class="chord-list" id="chordList"><div class="empty-state">Your generated chords will appear here.</div></div></section>
-      <footer><span>MidiBoost <span class="muted">— MIDI Generator Boost</span></span><span>BUILT FOR PRODUCERS</span></footer>
+      <footer><span id="statusMessage">MidiBoost <span class="muted">— MIDI Generator Boost</span></span><span>BUILT FOR PRODUCERS</span></footer>
     </main>
   </div>
+  <script src="src/generator.js"></script>
+  <script src="src/midi.js"></script>
   <script src="src/renderer.js"></script>
 </body>
 </html>
