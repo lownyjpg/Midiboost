@@ -349,3 +349,147 @@ async function preview() {
 }
 
 
+
+$("generateBtn").addEventListener("click", generate);
+$("key").addEventListener("change", renderRoll);
+$("scale").addEventListener("change", renderRoll);
+$("exportBtn").addEventListener("click", exportMidi);
+$("noteGrid").addEventListener("click", gridClick);
+document.querySelectorAll(".track-tab").forEach(tab => {
+  tab.addEventListener("click", () => {
+    activeTrack = tab.dataset.track;
+    document.querySelectorAll(".track-tab").forEach(item => item.classList.toggle("active", item === tab));
+    renderRoll();
+    focusTrackRange();
+  });
+});
+$("playBtn").addEventListener("click", preview);
+$("loopBtn").addEventListener("click", () => {
+  loopEnabled = !loopEnabled;
+  $("loopBtn").classList.toggle("active", loopEnabled);
+  $("loopBtn").setAttribute("aria-pressed", String(loopEnabled));
+  setStatus(loopEnabled ? "Loop enabled" : "Loop disabled");
+});
+document.addEventListener("keydown", event => {
+  if (event.code !== "Space" || event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
+  const target = event.target;
+  const tag = target && target.tagName ? target.tagName.toLowerCase() : "";
+  if (tag === "input" || tag === "textarea" || tag === "select" || (target && target.isContentEditable)) return;
+  event.preventDefault();
+  preview();
+});
+$("bpm").addEventListener("change", () => { project.bpm = getSettings().bpm; renderRoll(); });
+function focusTrackRange() {
+  const trackNotes = project.notes.filter(note => note.track === activeTrack && note.pitch >= 12 && note.pitch <= 96);
+  const fallbackPitch = activeTrack === "chords" ? 78 : activeTrack === "melody" ? 90 : 54;
+  const centerPitch = trackNotes.length
+    ? trackNotes.reduce((sum, note) => sum + note.pitch, 0) / trackNotes.length
+    : fallbackPitch;
+  const targetY = 24 + (96 - centerPitch) * 23 + 11.5;
+  const nextTop = Math.max(0, Math.min($("rollScroll").scrollHeight - $("rollScroll").clientHeight, targetY - $("rollScroll").clientHeight / 2));
+  $("rollScroll").scrollTop = nextTop;
+  $("pianoKeys").scrollTop = nextTop;
+}
+
+$("rollScroll").addEventListener("scroll", () => {
+  const keys = $("pianoKeys");
+  if (keys.scrollTop !== $("rollScroll").scrollTop) keys.scrollTop = $("rollScroll").scrollTop;
+});
+$("pianoKeys").addEventListener("scroll", () => {
+  const scroller = $("rollScroll");
+  if (scroller.scrollTop !== $("pianoKeys").scrollTop) scroller.scrollTop = $("pianoKeys").scrollTop;
+});
+
+
+let panState = null;
+let panFrame = 0;
+
+$("rollScroll").addEventListener("pointerdown", event => {
+  if (event.button !== 1) return;
+  event.preventDefault();
+  if (panFrame) cancelAnimationFrame(panFrame);
+  panFrame = 0;
+  panState = {
+    pointerId: event.pointerId,
+    lastX: event.clientX,
+    lastY: event.clientY,
+    velocityX: 0,
+    velocityY: 0,
+    lastTime: performance.now()
+  };
+  $("rollScroll").classList.add("is-panning");
+  $("rollScroll").setPointerCapture(event.pointerId);
+});
+
+$("rollScroll").addEventListener("pointermove", event => {
+  if (!panState || event.pointerId !== panState.pointerId) return;
+  const now = performance.now();
+  const elapsed = Math.max(1, now - panState.lastTime);
+  const dx = event.clientX - panState.lastX;
+  const dy = event.clientY - panState.lastY;
+  $("rollScroll").scrollLeft -= dx;
+  $("rollScroll").scrollTop -= dy;
+  panState.velocityX = (-dx / elapsed) * 16;
+  panState.velocityY = (-dy / elapsed) * 16;
+  panState.lastX = event.clientX;
+  panState.lastY = event.clientY;
+  panState.lastTime = now;
+});
+
+function finishPan(event) {
+  if (!panState || (event && event.pointerId !== panState.pointerId)) return;
+  const velocityX = panState.velocityX;
+  const velocityY = panState.velocityY;
+  panState = null;
+  $("rollScroll").classList.remove("is-panning");
+
+  let vx = velocityX;
+  let vy = velocityY;
+  const coast = () => {
+    vx *= 0.9;
+    vy *= 0.9;
+    if (Math.abs(vx) < 0.15 && Math.abs(vy) < 0.15) {
+      panFrame = 0;
+      return;
+    }
+    const scroller = $("rollScroll");
+    scroller.scrollLeft += vx;
+    scroller.scrollTop += vy;
+    panFrame = requestAnimationFrame(coast);
+  };
+  if (Math.abs(vx) >= 0.15 || Math.abs(vy) >= 0.15) {
+    panFrame = requestAnimationFrame(coast);
+  }
+}
+
+$("rollScroll").addEventListener("pointerup", finishPan);
+$("rollScroll").addEventListener("pointercancel", finishPan);
+$("rollScroll").addEventListener("lostpointercapture", finishPan);
+$("rollScroll").addEventListener("auxclick", event => {
+  if (event.button === 1) event.preventDefault();
+});
+$("rollScroll").addEventListener("contextmenu", event => {
+  if (panState) event.preventDefault();
+});
+
+function setZoom(nextZoom, anchorX = null) {
+  const scroller = $("rollScroll");
+  const oldWidth = $("rollContent").getBoundingClientRect().width;
+  const anchor = anchorX === null ? scroller.clientWidth / 2 : anchorX;
+  const ratio = oldWidth > 0 ? (scroller.scrollLeft + anchor) / oldWidth : 0;
+  zoom = Math.max(0.6, Math.min(3, Math.round(nextZoom * 100) / 100));
+  renderRoll();
+  const newWidth = $("rollContent").getBoundingClientRect().width;
+  scroller.scrollLeft = Math.max(0, ratio * newWidth - anchor);
+}
+$("zoomIn").addEventListener("click", () => setZoom(zoom + 0.15));
+$("zoomOut").addEventListener("click", () => setZoom(zoom - 0.15));
+$("rollScroll").addEventListener("wheel", event => {
+  event.preventDefault();
+  const bounds = $("rollScroll").getBoundingClientRect();
+  const direction = event.deltaY < 0 ? 1 : -1;
+  const intensity = event.deltaMode === 1 ? 0.16 : event.deltaMode === 2 ? 0.3 : 0.1;
+  setZoom(zoom + direction * intensity, event.clientX - bounds.left);
+}, { passive: false });
+$("bars").addEventListener("change", () => { project.bars = getSettings().bars; renderRoll(); });
+generate();
