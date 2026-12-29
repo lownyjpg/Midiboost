@@ -4,6 +4,8 @@ let activeTrack = "chords";
 let project = { notes: [], chords: [], bpm: 150, bars: 4 };
 let sampleNotes = [];
 let sampleZoom = 1;
+let sampleMidiAudioContext = null;
+let sampleMidiPlaybackTimer = null;
 let zoom = 1;
 let audioContext = null;
 let playTimer = null;
@@ -205,7 +207,7 @@ function renderAll() {
 function renderSampleRoll() {
   const keys = $("samplePianoKeys"), grid = $("sampleNoteGrid");
   if (!keys || !grid) return;
-  const minPitch = 36, maxPitch = 96, rowCount = maxPitch - minPitch + 1;
+  const minPitch = 24, maxPitch = 84, rowCount = maxPitch - minPitch + 1;
   const rowHeight = 20, cellWidth = 24 * sampleZoom, totalColumns = Math.max(16, project.bars * 16);
   const contentWidth = Math.max(900, totalColumns * cellWidth);
   keys.innerHTML = ""; grid.innerHTML = "";
@@ -276,13 +278,69 @@ function renderSampleRoll() {
   $("sampleMidiCount").textContent = sampleNotes.length + " NOTES";
 }
 
+async function playExtractedMidi() {
+  const button = $("sampleMidiPlayBtn");
+  if (!sampleNotes.length) return;
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) return;
+  sampleMidiAudioContext = sampleMidiAudioContext || new AudioContextClass();
+  if (sampleMidiAudioContext.state === "running" && button.dataset.playing === "true") {
+    await sampleMidiAudioContext.suspend();
+    button.textContent = "▶ Resume MIDI";
+    button.dataset.playing = "false";
+    $("sampleStatus").textContent = "Extracted MIDI paused.";
+    return;
+  }
+  await sampleMidiAudioContext.resume();
+  const duration = Math.max(...sampleNotes.map(note => note.start + note.duration)) * (60 / project.bpm);
+  if (button.dataset.started !== "true") {
+    const origin = sampleMidiAudioContext.currentTime + .04;
+    sampleNotes.forEach(note => {
+      const oscillator = sampleMidiAudioContext.createOscillator();
+      const gain = sampleMidiAudioContext.createGain();
+      const start = origin + note.start * (60 / project.bpm);
+      const end = origin + (note.start + note.duration) * (60 / project.bpm);
+      oscillator.type = "triangle";
+      oscillator.frequency.value = 440 * Math.pow(2, (note.pitch - 69) / 12);
+      gain.gain.setValueAtTime(.0001, start);
+      gain.gain.exponentialRampToValueAtTime(.075, start + .015);
+      gain.gain.setValueAtTime(.075, Math.max(start + .02, end - .025));
+      gain.gain.exponentialRampToValueAtTime(.0001, end + .06);
+      oscillator.connect(gain); gain.connect(sampleMidiAudioContext.destination);
+      oscillator.start(start); oscillator.stop(end + .07);
+    });
+    button.dataset.started = "true";
+    clearTimeout(sampleMidiPlaybackTimer);
+    sampleMidiPlaybackTimer = setTimeout(() => {
+      button.textContent = "▶ Play MIDI";
+      button.dataset.playing = "false";
+      button.dataset.started = "false";
+      $("sampleStatus").textContent = "Extracted MIDI playback finished.";
+    }, (duration + .15) * 1000);
+  } else {
+    // Resume the already scheduled notes after a pause.
+    const elapsed = Number(button.dataset.elapsed || 0);
+    const remaining = Math.max(.1, duration - elapsed);
+    clearTimeout(sampleMidiPlaybackTimer);
+    sampleMidiPlaybackTimer = setTimeout(() => {
+      button.textContent = "▶ Play MIDI";
+      button.dataset.playing = "false";
+      button.dataset.started = "false";
+      button.dataset.elapsed = "0";
+      $("sampleStatus").textContent = "Extracted MIDI playback finished.";
+    }, remaining * 1000);
+  }
+  button.dataset.playing = "true";
+  button.textContent = "Ⅱ Pause MIDI";
+  $("sampleStatus").textContent = "Playing extracted MIDI · " + project.bpm + " BPM";
+}
 function sampleGridClick(event) {
   if (event.target !== $("sampleNoteGrid")) return;
   const bounds = $("sampleNoteGrid").getBoundingClientRect();
   const x = event.clientX - bounds.left, y = event.clientY - bounds.top;
   const cellWidth = 24 * sampleZoom;
   const beat = Math.max(0, x / (cellWidth * 4));
-  const pitch = Math.max(36, Math.min(96, 96 - Math.floor(y / 20)));
+  const pitch = Math.max(24, Math.min(84, 84 - Math.floor(y / 20)));
   sampleNotes.push({pitch,start:Math.round(beat*100)/100,duration:.5,velocity:90,track:"sample"});
   renderSampleRoll();
 }
@@ -426,7 +484,12 @@ $("sampleAnalyzeBtn").addEventListener("click",()=>{
  if(!detected.length){$("sampleStatus").textContent="BPM detected, but no stable pitched notes were found. Try a melodic or harmonic section.";return;}
  const maxBeat=(end-start)/(60/bpm);
  const regionBars=Math.max(1,Math.ceil(maxBeat/4));
- sampleNotes=detected.map(note=>({...note,start:Math.max(0,note.start),duration:Math.max(.08,note.duration),track:"sample"}));
+ sampleNotes=detected.map(note=>({...note,pitch:Math.max(24,Math.min(84,note.pitch-24)),start:Math.max(0,note.start),duration:Math.max(.08,note.duration),track:"sample"}));
+ $("sampleMidiPlayBtn").disabled=false;
+ $("sampleMidiPlayBtn").textContent="▶ Play MIDI";
+ $("sampleMidiPlayBtn").dataset.playing="false";
+ $("sampleMidiPlayBtn").dataset.started="false";
+ $("sampleMidiPlayBtn").dataset.elapsed="0";
  project.bpm=bpm;
  project.bars=Math.max(project.bars,regionBars);
  $("bpm").value=bpm;
@@ -436,9 +499,10 @@ $("sampleAnalyzeBtn").addEventListener("click",()=>{
  $("sampleStatus").textContent="Detected "+sampleNotes.length+" note events · "+bpm+" BPM · placed in Extracted MIDI. Your main Melody, Chords and Bass remain unchanged.";
  setStatus("Sample analyzed · "+sampleNotes.length+" extracted notes");
 });
+$("sampleMidiPlayBtn").addEventListener("click",playExtractedMidi);
 $("sampleZoomIn").addEventListener("click",()=>{sampleZoom=Math.min(3,sampleZoom+.15);renderSampleRoll();});
 $("sampleZoomOut").addEventListener("click",()=>{sampleZoom=Math.max(.6,sampleZoom-.15);renderSampleRoll();});
-$("clearSampleMidi").addEventListener("click",()=>{sampleNotes=[];renderSampleRoll();$("sampleStatus").textContent="Extracted MIDI cleared. The main composition was not changed.";});
+$("clearSampleMidi").addEventListener("click",()=>{sampleNotes=[];if(sampleMidiAudioContext)sampleMidiAudioContext.suspend();clearTimeout(sampleMidiPlaybackTimer);$("sampleMidiPlayBtn").disabled=true;$("sampleMidiPlayBtn").textContent="▶ Play MIDI";$("sampleMidiPlayBtn").dataset.playing="false";$("sampleMidiPlayBtn").dataset.started="false";renderSampleRoll();$("sampleStatus").textContent="Extracted MIDI cleared. The main composition was not changed.";});
 $("sampleWaveform").addEventListener("pointerdown",e=>{
  if(!sampleBuffer)return;
  const r=$("sampleWaveform").getBoundingClientRect();
