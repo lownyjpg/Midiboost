@@ -56,7 +56,7 @@ function renderRoll() {
     const names = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
     const key = document.createElement("div");
     key.className = "piano-key" + ([1,3,6,8,10].includes(pitch % 12) ? " black" : pitch % 12 === 0 ? " c" : "");
-    key.textContent = names[pitch % 12] + (Math.floor(pitch / 12) - 1);
+    key.textContent = names[pitch % 12] + Math.floor(pitch / 12); // FL Studio octave naming
     keys.appendChild(key);
   }
 
