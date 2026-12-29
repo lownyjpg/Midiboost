@@ -1,5 +1,3 @@
-import { BasicPitch, outputToNotesPoly, noteFramesToTime } from "@spotify/basic-pitch";
-
 const $ = (id) => document.getElementById(id);
 
 let activeTrack = "chords";
@@ -436,7 +434,16 @@ function playSample(){
  $("samplePlayBtn").textContent="Ⅱ Pause";
  $("sampleStatus").textContent="Playing sample · "+sampleTime(samplePlaybackOffset)+" – "+sampleTime(end);
 }
-$("sampleFile").addEventListener("change",e=>loadSample(e.target.files&&e.target.files[0]));
+$("sampleFile").addEventListener("change", async event => {
+ const input = event.currentTarget;
+ const file = input.files && input.files[0];
+ if (!file) return;
+ try {
+  await loadSample(file);
+ } finally {
+  input.value = "";
+ }
+});
 $("samplePlayBtn").addEventListener("click",async()=>{
  if(!sampleAudioContext)return;
  if(sampleAudioContext.state==="suspended")await sampleAudioContext.resume();
@@ -448,10 +455,11 @@ let basicPitchEnginePromise = null;
 async function getBasicPitchEngine() {
  if (!basicPitchEnginePromise) {
   basicPitchEnginePromise = (async () => {
+   const { BasicPitch, outputToNotesPoly, noteFramesToTime } = await import("@spotify/basic-pitch");
    const modelUrl = "https://cdn.jsdelivr.net/npm/@spotify/basic-pitch@1.0.1/model/model.json";
    const engine = new BasicPitch(modelUrl);
    await engine.model;
-   return engine;
+   return { engine, outputToNotesPoly, noteFramesToTime };
   })().catch(error => {
    basicPitchEnginePromise = null;
    throw error;
@@ -484,7 +492,7 @@ async function prepareSampleForBasicPitch(buffer, startSeconds, endSeconds) {
 }
 
 async function extractSampleNotesWithBasicPitch(buffer, startSeconds, endSeconds, bpm) {
- const engine = await getBasicPitchEngine();
+ const { engine, outputToNotesPoly, noteFramesToTime } = await getBasicPitchEngine();
  const monoBuffer = await prepareSampleForBasicPitch(buffer, startSeconds, endSeconds);
  const frames = [], onsets = [], contours = [];
  await engine.evaluateModel(
