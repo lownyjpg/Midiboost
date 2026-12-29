@@ -6,6 +6,7 @@ let sampleNotes = [];
 let sampleZoom = 1;
 let sampleMidiAudioContext = null;
 let sampleMidiPlaybackTimer = null;
+let sampleMidiStartTime = 0;
 let zoom = 1;
 let audioContext = null;
 let playTimer = null;
@@ -287,6 +288,7 @@ async function playExtractedMidi() {
   if (sampleMidiAudioContext.state === "running" && button.dataset.playing === "true") {
     await sampleMidiAudioContext.suspend();
     button.textContent = "▶ Resume MIDI";
+    button.dataset.elapsed = String(Math.max(0, sampleMidiAudioContext.currentTime - sampleMidiStartTime));
     button.dataset.playing = "false";
     $("sampleStatus").textContent = "Extracted MIDI paused.";
     return;
@@ -295,6 +297,8 @@ async function playExtractedMidi() {
   const duration = Math.max(...sampleNotes.map(note => note.start + note.duration)) * (60 / project.bpm);
   if (button.dataset.started !== "true") {
     const origin = sampleMidiAudioContext.currentTime + .04;
+    sampleMidiStartTime = origin;
+    button.dataset.elapsed = "0";
     sampleNotes.forEach(note => {
       const oscillator = sampleMidiAudioContext.createOscillator();
       const gain = sampleMidiAudioContext.createGain();
@@ -321,6 +325,7 @@ async function playExtractedMidi() {
     // Resume the already scheduled notes after a pause.
     const elapsed = Number(button.dataset.elapsed || 0);
     const remaining = Math.max(.1, duration - elapsed);
+    sampleMidiStartTime = sampleMidiAudioContext.currentTime - elapsed;
     clearTimeout(sampleMidiPlaybackTimer);
     sampleMidiPlaybackTimer = setTimeout(() => {
       button.textContent = "▶ Play MIDI";
@@ -485,6 +490,8 @@ $("sampleAnalyzeBtn").addEventListener("click",()=>{
  const maxBeat=(end-start)/(60/bpm);
  const regionBars=Math.max(1,Math.ceil(maxBeat/4));
  sampleNotes=detected.map(note=>({...note,pitch:Math.max(24,Math.min(84,note.pitch-24)),start:Math.max(0,note.start),duration:Math.max(.08,note.duration),track:"sample"}));
+ if(sampleMidiAudioContext)sampleMidiAudioContext.suspend();
+ clearTimeout(sampleMidiPlaybackTimer);
  $("sampleMidiPlayBtn").disabled=false;
  $("sampleMidiPlayBtn").textContent="▶ Play MIDI";
  $("sampleMidiPlayBtn").dataset.playing="false";
