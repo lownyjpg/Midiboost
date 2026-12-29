@@ -26,11 +26,16 @@
     const notes = [];
     const chords = [];
     const complexity = settings.complexity === "Simple" ? 1 : settings.complexity === "Advanced" ? 3 : 2;
-    const chordPitches = degree => TRIADS[degree].map(step => {
-      const scaleIndex = (degree + step) % 7;
-      const octave = Math.floor((degree + step) / 7);
-      return 60 + root + scale[scaleIndex] + octave * 12;
-    });
+    const chordPitches = degree => {
+      const rootPitch = 60 + root + scale[degree];
+      const thirdIndex = degree + 2;
+      const fifthIndex = degree + 4;
+      const third = scale[thirdIndex % 7] + Math.floor(thirdIndex / 7) * 12 - scale[degree];
+      const fifth = scale[fifthIndex % 7] + Math.floor(fifthIndex / 7) * 12 - scale[degree];
+      let base = rootPitch;
+      while (base > 67) base -= 12;
+      return [base, base + third, base + fifth];
+    };
 
     progression.forEach((degree, index) => {
       const pitches = chordPitches(degree);
