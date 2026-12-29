@@ -55,3 +55,92 @@ body{min-width:0;overflow-x:hidden}
 /* Glowing playback cursor showing the current position in the piano roll. */
 .playhead{position:absolute;top:0;bottom:0;width:2px;background:#fff;box-shadow:0 0 4px 1px rgba(255,255,255,.95),0 0 10px 3px rgba(255,255,255,.55);z-index:8;pointer-events:none;will-change:left;}
 .playhead::before{content:"";position:absolute;top:0;left:-3px;width:8px;height:5px;background:#fff;border-radius:0 0 3px 3px;box-shadow:0 0 7px 2px rgba(255,255,255,.65);}
+
+
+/* MidiBoost hardware-inspired skin — visual-only pass. */
+:root{
+  color-scheme:dark;
+  --mb-bg:#171716;
+  --mb-panel:#242321;
+  --mb-panel-top:#2b2926;
+  --mb-border:#514d46;
+  --mb-border-soft:#3b3935;
+  --mb-text:#e7e1d7;
+  --mb-muted:#a29b8f;
+  --mb-accent:#d3a76a;
+  --mb-accent-dim:#876b48;
+}
+body{background:radial-gradient(ellipse at 50% -20%,#39352e 0%,#1c1b19 48%,#141413 100%);color:var(--mb-text)}
+.topbar{background:#1c1b19;border-bottom-color:#49453e;color:#e7e1d7}
+.brand-mark{border-radius:4px;border-color:#9a8b75;color:#e5c18d;background:linear-gradient(145deg,#3a3731,#22211f);box-shadow:inset 0 1px 0 #ffffff18}
+.version,.muted{color:#918a7e}
+.topbar-center,.topbar-right,.eyebrow,.panel-note,.settings-grid label,.tool-label,.option-label,footer{color:#a49b8d}
+.status-dot{background:var(--mb-accent);box-shadow:0 0 7px #d3a76a66}
+.workspace{max-width:1420px}
+h1{font-size:27px;letter-spacing:-.7px;color:#f0e9dc}
+h2{color:#e8e0d3;letter-spacing:.1px}
+.eyebrow{letter-spacing:1.7px}
+.panel{background:linear-gradient(180deg,#292724 0%,#22211f 100%);border:1px solid var(--mb-border);border-radius:5px;box-shadow:0 5px 18px #0004,inset 0 1px 0 #ffffff0a}
+.generator-panel{padding:21px 22px 16px}
+.panel-heading{border-bottom:1px solid #ffffff0c;padding-bottom:12px}
+.settings-grid{gap:14px}
+.settings-grid label{font-size:8px;letter-spacing:1.5px;color:#b4aa9b}
+.settings-grid select,.settings-grid input,.editor-tools select{
+  height:36px;border:1px solid #5a554c;border-radius:3px;
+  background:linear-gradient(180deg,#34312c,#252320);
+  color:#eee5d8;padding:0 11px;font-size:11px;
+  box-shadow:inset 0 1px 3px #0008,0 1px 0 #ffffff0a;
+}
+.settings-grid select:focus,.settings-grid input:focus,.editor-tools select:focus{border-color:var(--mb-accent);box-shadow:0 0 0 1px #d3a76a33}
+.settings-grid select:hover,.settings-grid input:hover,.editor-tools select:hover{border-color:#82745f}
+.generation-options{border-top-color:#ffffff15;margin-top:18px}
+.option-label{color:var(--mb-accent);font-weight:700}
+.check-option{color:#d0c7b9}
+.check-option input{accent-color:var(--mb-accent)}
+.button{border-radius:3px;letter-spacing:.2px;transition:filter .15s,border-color .15s,transform .15s}
+.button-primary{background:linear-gradient(180deg,#e0bd8b,#bd925d);border-color:#e6c99e;color:#211b14;box-shadow:inset 0 1px 0 #fff8,0 2px 5px #0005}
+.button-primary:hover{filter:brightness(1.08)}
+.button-secondary{background:linear-gradient(180deg,#393630,#282622);color:#e3d9c9;border-color:#625b50;box-shadow:inset 0 1px 0 #ffffff12}
+.button-secondary:hover,.icon-button:hover{border-color:var(--mb-accent)}
+.piano-panel{padding:19px 20px 0}
+.piano-heading{margin-bottom:12px}
+.editor-tools select{height:29px}
+.icon-button,.play-button,.loop-button{border-radius:3px;background:linear-gradient(180deg,#393630,#252320);border-color:#625b50;color:#e6ddcf;box-shadow:inset 0 1px 0 #ffffff12}
+.icon-button{font-size:15px}
+.roll-toolbar{border-bottom-color:#514b41}
+.track-tabs{gap:3px}
+.track-tab{border:1px solid transparent;border-radius:3px;color:#aaa092}
+.track-tab.active{background:linear-gradient(180deg,#51483b,#39332a);border-color:#76664f;color:#f1d6ad;box-shadow:inset 0 1px 0 #ffffff14}
+.roll-hint{color:#91897d}
+.roll-wrap{border-bottom-color:#514b41}
+.piano-keys{background:#262522}
+.piano-key{background:#393630;border-bottom-color:#504b42;color:#c0b7a9}
+.piano-key.black{background:#22211f;color:#958d81}
+.piano-key.c{color:#f0e7d9;border-bottom-color:#756b5c}
+.piano-key.scale-note{background:#514331;color:#f1d3a5;border-bottom-color:#9d8057;box-shadow:inset -2px 0 0 var(--mb-accent)}
+.piano-key.black.scale-note{background:#403526;color:#e9c58e;border-bottom-color:#8b704c}
+.roll-scroll{background:#1c1b19}
+.note-grid{background-color:#211f1c;background-image:linear-gradient(to right,#393630 1px,transparent 1px),linear-gradient(to right,#514b41 1px,transparent 1px),linear-gradient(to bottom,#37332d 1px,transparent 1px)}
+.bar-ruler{background:#302d28;border-bottom-color:#514b41}
+.bar-ruler span{color:#c0b4a2;border-left-color:#514b41}
+.note-cell:not(.ghost-note){background:linear-gradient(180deg,#e0bd8b,#bd925d);border:1px solid #f0d2a5;box-shadow:inset 0 1px 0 #fff7,0 1px 3px #0008}
+.note-cell:not(.ghost-note):hover{background:linear-gradient(180deg,#f0d2a5,#d5a76d)}
+.note-cell.ghost-note{background:rgba(211,167,106,.16);border-color:rgba(211,167,106,.3)}
+.playhead{background:#f4d8ae;box-shadow:0 0 4px 1px #f4d8ae,0 0 10px 3px #d3a76a88}
+.playhead::before{background:#f4d8ae}
+.transport{color:#aaa092}
+.play-button,.loop-button{border-radius:50%}
+.loop-button.active{background:linear-gradient(180deg,#e0bd8b,#bd925d);border-color:#e6c99e;color:#211b14}
+.tempo-readout{color:#e2c18f}
+.chords-panel{padding:18px 20px}
+.chord-card{background:linear-gradient(180deg,#34312c,#252320);border-color:#5a5348;border-radius:3px;box-shadow:inset 0 1px 0 #ffffff0c}
+.chord-card strong{color:#e9d9c1}
+.chord-card span{color:#a79b88}
+.empty-state{color:#91897d}
+footer{color:#9b9285}
+@media(max-width:700px){
+  .panel{border-radius:4px}
+  .generator-panel{padding:16px}
+  .piano-panel{padding:15px 12px 0}
+  .settings-grid{gap:11px}
+}
