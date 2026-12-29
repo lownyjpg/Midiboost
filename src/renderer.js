@@ -6,6 +6,7 @@ let zoom = 1;
 let audioContext = null;
 let playTimer = null;
 let activeOscillators = [];
+let remainingOscillators = 0;
 
 const TRACKS = { chords: "Chords", melody: "Melody", bass: "Bassline" };
 const ROW_TOP = 84;
@@ -249,6 +250,7 @@ async function preview() {
   if (!AudioContext) return;
   audioContext = audioContext || new AudioContext();
   const now = audioContext.currentTime + 0.05;
+  remainingOscillators = project.notes.length;
   project.notes.forEach(note => {
     const osc = audioContext.createOscillator();
     const gain = audioContext.createGain();
@@ -263,16 +265,19 @@ async function preview() {
     gain.connect(audioContext.destination);
     osc.start(start);
     osc.stop(end + 0.13);
+    osc.onended = () => {
+      remainingOscillators = Math.max(0, remainingOscillators - 1);
+      if (remainingOscillators === 0) {
+        activeOscillators = [];
+        $("playBtn").textContent = "▶";
+        setStatus("Preview finished");
+      }
+    };
     activeOscillators.push(osc);
   });
   $("playBtn").textContent = "Ⅱ";
   setStatus("Playing basic preview");
   clearTimeout(playTimer);
-  playTimer = setTimeout(() => {
-    activeOscillators = [];
-    $("playBtn").textContent = "▶";
-    setStatus("Preview finished");
-  }, project.bars * 4 * 60 / project.bpm * 1000);
 }
 
 $("generateBtn").addEventListener("click", generate);
