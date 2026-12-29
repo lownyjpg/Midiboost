@@ -221,7 +221,78 @@ async function loadSample(file){if(!file)return;try{$("sampleStatus").textConten
 function playSample(){if(!sampleBuffer||!audioContext)return;if(sampleSource){try{sampleSource.stop();}catch(_){}sampleSource=null;}const s=audioContext.createBufferSource();s.buffer=sampleBuffer;s.connect(audioContext.destination);const a=sampleSelection.start*sampleBuffer.duration,b=sampleSelection.end*sampleBuffer.duration;s.start(0,a,Math.max(.02,b-a));sampleSource=s;s.onended=()=>{if(sampleSource===s)sampleSource=null;};$("sampleStatus").textContent="Playing selection · "+sampleTime(a)+" – "+sampleTime(b);}
 $("sampleFile").addEventListener("change",e=>loadSample(e.target.files&&e.target.files[0]));
 $("samplePlayBtn").addEventListener("click",async()=>{if(audioContext&&audioContext.state==="suspended")await audioContext.resume();playSample();});
-$("sampleAnalyzeBtn").addEventListener("click",()=>{if(!sampleBuffer)return;const bpm=detectBpm(sampleBuffer,sampleSelection.start*sampleBuffer.duration,sampleSelection.end*sampleBuffer.duration);$("sampleBpm").textContent=bpm?"BPM: "+bpm:"BPM: not detected";$("sampleStatus").textContent=bpm?"Selected region analyzed · estimated "+bpm+" BPM (half/double-time is possible).":"Not enough rhythmic information. Try a longer section with a clear beat.";});
+
+function fft(real,imag){
+ const n=real.length;
+ for(let i=1,j=0;i<n;i++){let bit=n>>1;for(;j&bit;bit>>=1)j^=bit;j^=bit;if(i<j){[real[i],real[j]]=[real[j],real[i]];[imag[i],imag[j]]=[imag[j],imag[i]];}}
+ for(let len=2;len<=n;len<<=1){const angle=-2*Math.PI/len,wr0=Math.cos(angle),wi0=Math.sin(angle);for(let i=0;i<n;i+=len){let wr=1,wi=0;for(let j=0;j<len/2;j++){const u=i+j,v=i+j+len/2,tr=real[v]*wr-imag[v]*wi,ti=real[v]*wi+imag[v]*wr;real[v]=real[u]-tr;imag[v]=imag[u]-ti;real[u]+=tr;imag[u]+=ti;const nextWr=wr*wr0-wi*wi0;wi=wr*wi0+wi*wr0;wr=nextWr;}}}
+}
+function extractSampleNotes(buffer,startSeconds,endSeconds,bpm){
+ const channel=buffer.getChannelData(0),rate=buffer.sampleRate,fftSize=4096,hop=Math.max(1024,Math.floor(rate*.12)),notes=[],active=new Map();
+ const start=Math.max(0,Math.floor(startSeconds*rate)),end=Math.min(channel.length,Math.floor(endSeconds*rate));
+ const secondsPerBeat=60/bpm,frameCount=Math.max(0,Math.floor((end-start-fftSize)/hop)+1);
+ if(frameCount<2)return [];
+ for(let frame=0;frame<frameCount;frame++){
+  const offset=start+frame*hop,real=new Float64Array(fftSize),imag=new Float64Array(fftSize);
+  let rms=0;
+  for(let i=0;i<fftSize;i++){const value=channel[offset+i];rms+=value*value;real[i]=value*(.5-.5*Math.cos(2*Math.PI*i/(fftSize-1)));}
+  rms=Math.sqrt(rms/fftSize);
+  if(rms<.006){for(const [pitch,item] of active){if(frame-item.lastFrame>1){if(frame-item.startFrame>=1)notes.push(item.note);active.delete(pitch);}}continue;}
+  fft(real,imag);
+  const magnitudes=new Float64Array(fftSize/2);
+  for(let k=1;k<magnitudes.length;k++)magnitudes[k]=Math.hypot(real[k],imag[k]);
+  const candidates=[];
+  for(let pitch=36;pitch<=96;pitch++){
+   const freq=440*Math.pow(2,(pitch-69)/12),bin=freq*fftSize/rate;
+   let score=0;
+   for(let harmonic=1;harmonic<=4;harmonic++){const center=Math.round(bin*harmonic);if(center>=magnitudes.length)break;let peak=0;for(let k=Math.max(1,center-1);k<=Math.min(magnitudes.length-1,center+1);k++)peak=Math.max(peak,magnitudes[k]);score+=peak/harmonic;}
+   candidates.push({pitch,score});
+  }
+  candidates.sort((a,b)=>b.score-a.score);
+  const frameMax=candidates[0]?.score||0,chosen=[];
+  for(const candidate of candidates){
+   if(chosen.length>=4||candidate.score<frameMax*.22)break;
+   if(chosen.every(item=>Math.abs(item.pitch-candidate.pitch)>1))chosen.push(candidate);
+  }
+  const current=new Set(chosen.map(item=>item.pitch));
+  for(const [pitch,item] of active){
+   if(!current.has(pitch)||frame-item.lastFrame>1){if(frame-item.startFrame>=1)notes.push(item.note);active.delete(pitch);}
+  }
+  for(const item of chosen){
+   if(!active.has(item.pitch))active.set(item.pitch,{startFrame:frame,lastFrame:frame,note:{pitch:item.pitch,startFrame:frame,endFrame:frame,pitch:item.pitch,start:0,duration:0,velocity:Math.max(45,Math.min(115,Math.round(65+rms*900))),track:"melody"}});
+   active.get(item.pitch).lastFrame=frame;active.get(item.pitch).note.endFrame=frame;
+  }
+ }
+ for(const [pitch,item] of active){if(frameCount-item.startFrame>=1)notes.push(item.note);}
+ const frameSeconds=hop/rate;
+ return notes.map(note=>{const startTime=note.startFrame*frameSeconds;return {pitch:note.pitch,start:Math.max(0,(startTime/secondsPerBeat)),duration:Math.max(.08,Math.min(2,((note.endFrame-note.startFrame+1)*frameSeconds)/secondsPerBeat)),velocity:note.velocity,track:"melody"};});
+}
+
+$("sampleAnalyzeBtn").addEventListener("click",()=>{
+ if(!sampleBuffer)return;
+ const start=sampleSelection.start*sampleBuffer.duration,end=sampleSelection.end*sampleBuffer.duration;
+ const bpm=detectBpm(sampleBuffer,start,end);
+ if(!bpm){$("sampleBpm").textContent="BPM: not detected";$("sampleStatus").textContent="Not enough rhythmic information. Try a longer section with a clear beat.";return;}
+ $("sampleBpm").textContent="BPM: "+bpm;
+ $("sampleStatus").textContent="Analyzing pitches in selected region…";
+ const detected=extractSampleNotes(sampleBuffer,start,end,bpm);
+ if(!detected.length){$("sampleStatus").textContent="BPM detected, but no stable pitched notes were found. Try a melodic or harmonic section.";return;}
+ const maxBeat=(end-start)/(60/bpm);
+ const regionBars=Math.max(1,Math.ceil(maxBeat/4));
+ const originBeat=0;
+ const converted=detected.map(note=>({...note,start:Math.max(0,note.start),duration:Math.max(.08,note.duration)}));
+ project.notes=project.notes.filter(note=>note.track!=="melody").concat(converted);
+ project.bpm=bpm;
+ project.bars=Math.max(project.bars,regionBars);
+ $("bpm").value=bpm;
+ $("bars").value=String([4,8,16].find(value=>value>=project.bars)||16);
+ project.bars=Number($("bars").value);
+ activeTrack="melody";
+ document.querySelectorAll(".track-tab").forEach(tab=>tab.classList.toggle("active",tab.dataset.track==="melody"));
+ renderAll();focusTrackRange();
+ $("sampleStatus").textContent="Detected "+converted.length+" note events · "+bpm+" BPM · added to Melody. Review in Piano Roll, then export MIDI.";
+ setStatus("Sample analyzed · "+converted.length+" detected notes");
+});
 $("sampleWaveform").addEventListener("pointerdown",e=>{if(!sampleBuffer)return;const r=$("sampleWaveform").getBoundingClientRect();sampleDragStart=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));$("sampleWaveform").setPointerCapture(e.pointerId);selectSample(sampleDragStart,sampleDragStart+.01);});
 $("sampleWaveform").addEventListener("pointermove",e=>{if(sampleDragStart===null||!sampleBuffer)return;const r=$("sampleWaveform").getBoundingClientRect();selectSample(sampleDragStart,Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)));});
 ["pointerup","pointercancel","lostpointercapture"].forEach(type=>$("sampleWaveform").addEventListener(type,()=>{sampleDragStart=null;}));
