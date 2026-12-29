@@ -73,18 +73,33 @@
       });
       if (settings.includeBass) {
         const bassPitch = 48 + ((root + scale[degree]) % 12);
+        const reggaeton = settings.genre === "Reggaeton";
         const rhythmicBass = ["Drum & Bass", "Hybrid Trap", "Future Bass"].includes(settings.genre);
         for (let offset = 0; offset < duration; offset += 4) {
           const remaining = duration - offset;
-          notes.push({
-            pitch: bassPitch,
-            start: start + offset,
-            duration: rhythmicBass ? Math.min(1.75, remaining) : Math.min(3.8, remaining),
-            velocity: 105,
-            track: "bass"
-          });
-          if (rhythmicBass && remaining > 2) {
-            notes.push({ pitch: bassPitch, start: start + offset + 2, duration: Math.min(1.5, remaining - 2), velocity: 82, track: "bass" });
+          if (reggaeton) {
+            // Dembow-inspired syncopation: downbeat plus offbeat accents.
+            [0, 1.5, 2.5].forEach((beatOffset, hit) => {
+              if (beatOffset >= remaining) return;
+              notes.push({
+                pitch: bassPitch,
+                start: start + offset + beatOffset,
+                duration: Math.min(hit === 0 ? 1.1 : 0.7, remaining - beatOffset),
+                velocity: hit === 0 ? 108 : hit === 1 ? 88 : 96,
+                track: "bass"
+              });
+            });
+          } else {
+            notes.push({
+              pitch: bassPitch,
+              start: start + offset,
+              duration: rhythmicBass ? Math.min(1.75, remaining) : Math.min(3.8, remaining),
+              velocity: 105,
+              track: "bass"
+            });
+            if (rhythmicBass && remaining > 2) {
+              notes.push({ pitch: bassPitch, start: start + offset + 2, duration: Math.min(1.5, remaining - 2), velocity: 82, track: "bass" });
+            }
           }
         }
       }
