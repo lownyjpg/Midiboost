@@ -31,8 +31,8 @@
     const chords = [];
     const complexity = settings.complexity === "Simple" ? 1 : settings.complexity === "Advanced" ? 3 : 2;
     const chordPitches = degree => {
-      // Acorde extendido de cinco voces: raíz, tercera, quinta, séptima y novena.
-      const degrees = [0, 2, 4, 6, 8];
+      // Acorde de cuatro voces: raíz, tercera, quinta y séptima.
+      const degrees = [0, 2, 4, 6];
       const pitchClasses = degrees.map(offset => {
         const scaleIndex = degree + offset;
         return (root + scale[scaleIndex % scale.length] + Math.floor(scaleIndex / scale.length) * 12) % 12;
