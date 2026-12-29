@@ -29,7 +29,7 @@
     const chordPitches = degree => TRIADS[degree].map(step => {
       const scaleIndex = (degree + step) % 7;
       const octave = Math.floor((degree + step) / 7);
-      return 48 + root + scale[scaleIndex] + octave * 12;
+      return 60 + root + scale[scaleIndex] + octave * 12;
     });
 
     progression.forEach((degree, index) => {
@@ -37,8 +37,9 @@
       const start = index * barsPerChord * 4;
       const duration = barsPerChord * 4;
       const chordRoot = NOTES[(root + scale[degree]) % 12];
-      const minorQuality = [1,2,5].includes(degree) || scaleName !== "major" && degree !== 4;
-      const suffix = minorQuality ? "m" : "";
+      const thirdInterval = pitches[1] - pitches[0];
+      const fifthInterval = pitches[2] - pitches[0];
+      const suffix = thirdInterval === 3 ? "m" : fifthInterval < 7 ? "dim" : "";
       chords.push({ name: chordRoot + suffix, notes: pitches, start, duration });
       if (settings.includeChords) pitches.forEach((pitch, voice) => {
         notes.push({ pitch, start, duration, velocity: 82 - voice * 4, track: "chords" });
@@ -58,7 +59,7 @@
         if (Math.random() > (complexity === 1 ? 0.48 : complexity === 2 ? 0.68 : 0.78)) continue;
         const chordIndex = Math.min(3, Math.floor(beat / (totalBeats / 4)));
         const chord = chords[chordIndex];
-        const candidates = chord.notes.map(p => p + 24).concat(scale.map(interval => 72 + root + interval));
+        const candidates = chord.notes.map(p => p + 24).concat(scale.map(interval => 84 + root + interval));
         const pitch = candidates[Math.floor(Math.random() * candidates.length)];
         notes.push({ pitch: Math.min(95, pitch), start: beat, duration: step * 0.8, velocity: 70 + Math.floor(Math.random() * 18), track: "melody" });
       }
