@@ -6,8 +6,8 @@
   "author": "Lowny.jpg",
   "license": "MIT",
   "scripts": {
-    "start": "electron .",
-    "dev": "electron .",
+    "start": "npm run build:renderer && electron .",
+    "dev": "npm run build:renderer && electron .",
     "test": "node --test",
     "build:renderer": "node scripts/build-renderer.js"
   },
@@ -16,6 +16,7 @@
     "esbuild": "^0.28.2"
   },
   "dependencies": {
-    "spessasynth_lib": "4.4.13"
+    "spessasynth_lib": "4.4.13",
+    "@spotify/basic-pitch": "1.0.1"
   }
 }
