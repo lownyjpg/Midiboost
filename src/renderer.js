@@ -28,7 +28,7 @@ function renderRoll() {
   const keys = $("pianoKeys");
   const grid = $("noteGrid");
   const totalBeats = project.bars * 4;
-  const rowTop = activeTrack === "chords" ? 71 : activeTrack === "melody" ? 95 : 48;
+  const rowTop = activeTrack === "chords" ? 79 : activeTrack === "melody" ? 95 : 59;
   const totalColumns = totalBeats * 4;
   keys.innerHTML = "";
   grid.innerHTML = "";
