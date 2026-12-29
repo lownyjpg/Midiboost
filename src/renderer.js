@@ -241,10 +241,11 @@ function startPlaybackCycle(cycleStart = audioContext.currentTime + 0.05) {
   const secondsPerBeat = 60 / project.bpm;
   const cycleDuration = project.bars * 4 * secondsPerBeat;
 
-  const trackOscillator = (osc) => {
+  const trackOscillator = (osc, onFinish = null) => {
     activeOscillators.push(osc);
     osc.onended = () => {
       activeOscillators = activeOscillators.filter(item => item !== osc);
+      if (onFinish) onFinish();
     };
   };
 
@@ -271,10 +272,9 @@ function startPlaybackCycle(cycleStart = audioContext.currentTime + 0.05) {
     silence.gain.value = 0;
     clock.connect(silence);
     silence.connect(audioContext.destination);
-    clock.onended = onFinish;
     clock.start(when);
     clock.stop(when + 0.001);
-    trackOscillator(clock);
+    trackOscillator(clock, onFinish);
   };
 
   // Schedule the next pass 120 ms before the bar boundary.
