@@ -50,3 +50,8 @@ body{min-width:0;overflow-x:hidden}
 .loop-button{width:27px;height:27px;border:1px solid #4a4b50;border-radius:50%;background:#25262a;color:#aaa;font-size:16px;line-height:1;cursor:pointer;transition:background .15s,border-color .15s,color .15s;}
 .loop-button:hover{border-color:#888;color:#eee;}
 .loop-button.active{background:#e5e5e5;border-color:#e5e5e5;color:#111214;}
+
+
+/* Glowing playback cursor showing the current position in the piano roll. */
+.playhead{position:absolute;top:0;bottom:0;width:2px;background:#fff;box-shadow:0 0 4px 1px rgba(255,255,255,.95),0 0 10px 3px rgba(255,255,255,.55);z-index:8;pointer-events:none;will-change:left;}
+.playhead::before{content:"";position:absolute;top:0;left:-3px;width:8px;height:5px;background:#fff;border-radius:0 0 3px 3px;box-shadow:0 0 7px 2px rgba(255,255,255,.65);}
