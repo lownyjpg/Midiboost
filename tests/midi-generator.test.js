@@ -61,17 +61,18 @@ test("generated notes stay inside each track's visible register", () => {
   assert.equal(project.bpm, 150);
 });
 
-test("MIDI encoder writes format-1 file with three named tracks", () => {
+test("MIDI encoder writes format-1 file with four named tracks including Sample Track", () => {
   const project = generate(settings("D#", "minor", 4));
   const buffer = Buffer.from(encode(project));
   assert.equal(buffer.toString("ascii", 0, 4), "MThd");
   assert.equal(buffer.readUInt32BE(4), 6);
   assert.equal(buffer.readUInt16BE(8), 1);
-  assert.equal(buffer.readUInt16BE(10), 3);
+  assert.equal(buffer.readUInt16BE(10), 4);
   assert.equal(buffer.readUInt16BE(12), 480);
   const midiText = buffer.toString("latin1");
   assert.ok(midiText.includes("Chords"));
   assert.ok(midiText.includes("Melody"));
   assert.ok(midiText.includes("Bassline"));
+  assert.ok(midiText.includes("Extracted MIDI"));
   assert.ok(buffer.includes(Buffer.from([0xff,0x2f,0x00])));
 });
