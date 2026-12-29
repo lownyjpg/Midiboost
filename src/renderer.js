@@ -28,6 +28,7 @@ function renderRoll() {
   const keys = $("pianoKeys");
   const grid = $("noteGrid");
   const totalBeats = project.bars * 4;
+  const rowTop = activeTrack === "chords" ? 71 : activeTrack === "melody" ? 95 : 48;
   const totalColumns = totalBeats * 4;
   keys.innerHTML = "";
   grid.innerHTML = "";
@@ -36,7 +37,7 @@ function renderRoll() {
   grid.style.minWidth = `${Math.max(900, totalColumns * 24 * zoom)}px`;
 
   for (let row = 0; row < 12; row++) {
-    const pitch = ROW_TOP - row;
+    const pitch = rowTop - row;
     const names = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
     const key = document.createElement("div");
     key.className = "piano-key" + ([1,3,6,8,10].includes(pitch % 12) ? " black" : pitch % 12 === 0 ? " c" : "");
@@ -49,7 +50,7 @@ function renderRoll() {
     const col = Math.max(1, Math.round(note.start * 4) + 1);
     const span = Math.max(1, Math.round(note.duration * 4));
     block.className = "note-cell";
-    block.style.setProperty("--row", ROW_TOP - note.pitch + 1);
+    block.style.setProperty("--row", rowTop - note.pitch + 1);
     block.style.setProperty("--col", col);
     block.style.setProperty("--span", span);
     block.title = `${note.pitch} · ${note.duration} beats · click to remove`;
@@ -114,7 +115,7 @@ function gridClick(event) {
   const divisions = snap === "1/4" ? 1 : snap === "1/8" ? 2 : 4;
   const beat = Math.floor((col / 4) * divisions) / divisions;
   project.notes.push({
-    pitch: ROW_TOP - row,
+    pitch: (activeTrack === "chords" ? 71 : activeTrack === "melody" ? 95 : 48) - row,
     start: beat,
     duration: 1 / divisions,
     velocity: 88,
