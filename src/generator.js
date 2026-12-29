@@ -31,25 +31,29 @@
     const chords = [];
     const complexity = settings.complexity === "Simple" ? 1 : settings.complexity === "Advanced" ? 3 : 2;
     const chordPitches = degree => {
-      const rootPc = (root + scale[degree]) % 12;
-      const thirdIndex = degree + 2;
-      const fifthIndex = degree + 4;
-      const thirdPc = (root + scale[thirdIndex % scale.length]) % 12;
-      const fifthPc = (root + scale[fifthIndex % scale.length]) % 12;
-      const pitchClasses = [rootPc, thirdPc, fifthPc];
+      // Acorde extendido de cinco voces: raíz, tercera, quinta, séptima y novena.
+      const degrees = [0, 2, 4, 6, 8];
+      const pitchClasses = degrees.map(offset => {
+        const scaleIndex = degree + offset;
+        return (root + scale[scaleIndex % scale.length] + Math.floor(scaleIndex / scale.length) * 12) % 12;
+      });
       const candidates = pitchClasses.map(pc =>
-        Array.from({ length: 12 }, (_, i) => 72 + i).filter(pitch => pitch % 12 === pc)
+        Array.from({ length: 36 }, (_, i) => 60 + i).filter(pitch => pitch % 12 === pc)
       );
       let best = null;
-      for (const a of candidates[0]) {
-        for (const b of candidates[1]) {
-          for (const c of candidates[2]) {
-            const voicing = [a, b, c].sort((x, y) => x - y);
-            const span = voicing[2] - voicing[0];
-            if (!best || span < best.span) best = { notes: voicing, span };
-          }
+      const choose = (voice, voicing) => {
+        if (voice === candidates.length) {
+          const sorted = [...voicing].sort((a, b) => a - b);
+          const span = sorted[sorted.length - 1] - sorted[0];
+          if (!best || span < best.span) best = { notes: sorted, span };
+          return;
         }
-      }
+        for (const pitch of candidates[voice]) {
+          if (voicing.includes(pitch)) continue;
+          choose(voice + 1, [...voicing, pitch]);
+        }
+      };
+      choose(0, []);
       return best.notes;
     };
 
