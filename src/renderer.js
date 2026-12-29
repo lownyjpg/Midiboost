@@ -25,6 +25,33 @@ function getSettings() {
   };
 }
 
+function getScalePitchClasses() {
+  const rootNames = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+  const scales = {
+    minor: [0,2,3,5,7,8,10],
+    major: [0,2,4,5,7,9,11],
+    dorian: [0,2,3,5,7,9,10],
+    phrygian: [0,1,3,5,7,8,10],
+    harmonicminor: [0,2,3,5,7,8,11],
+    minorpentatonic: [0,3,5,7,10],
+    majorpentatonic: [0,2,4,7,9]
+  };
+  const root = rootNames.indexOf($("key").value);
+  const intervals = scales[$("scale").value.toLowerCase().replace(/\\s/g, "")] || scales.minor;
+  return intervals.map(interval => (root + interval) % 12);
+}
+
+function getSnapStep() {
+  const snap = $("snap").value;
+  if (snap === "Free") return null;
+  return snap === "1/4" ? 1 : snap === "1/8" ? 0.5 : 0.25;
+}
+
+function quantizeBeat(value) {
+  const step = getSnapStep();
+  return step === null ? Math.round(value * 100) / 100 : Math.round(value / step) * step;
+}
+
 function renderRoll() {
   const keys = $("pianoKeys");
   const grid = $("noteGrid");
@@ -59,7 +86,9 @@ function renderRoll() {
     const pitch = rowTop - row;
     const names = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
     const key = document.createElement("div");
-    key.className = "piano-key" + ([1,3,6,8,10].includes(pitch % 12) ? " black" : pitch % 12 === 0 ? " c" : "");
+    const scaleNotes = getScalePitchClasses();
+    const isInScale = scaleNotes.includes(pitch % 12);
+    key.className = "piano-key" + ([1,3,6,8,10].includes(pitch % 12) ? " black" : pitch % 12 === 0 ? " c" : "") + (isInScale ? " scale-note" : "");
     key.textContent = names[pitch % 12] + Math.floor(pitch / 12); // FL Studio octave naming
     keys.appendChild(key);
   }
@@ -94,7 +123,7 @@ function renderRoll() {
         block.classList.toggle("is-resizing", resizing);
         block.setPointerCapture(event.pointerId);
         const onMove = moveEvent => {
-          const dx = Math.round((moveEvent.clientX - startX) / cellWidth) * 0.25;
+          const dx = quantizeBeat((moveEvent.clientX - startX) / (cellWidth * 4));
           const dy = Math.round((moveEvent.clientY - startY) / 23);
           if (resizing) {
             const length = Math.max(0.25, Math.min(Math.max(0.25, project.bars * 4 - original.start), original.duration + dx));
@@ -109,7 +138,7 @@ function renderRoll() {
           block.removeEventListener("pointermove", onMove);
           block.removeEventListener("pointerup", onUp);
           block.removeEventListener("pointercancel", onUp);
-          const dx = Math.round((upEvent.clientX - startX) / cellWidth) * 0.25;
+          const dx = quantizeBeat((upEvent.clientX - startX) / (cellWidth * 4));
           if (resizing) {
             note.duration = Math.max(0.25, Math.min(Math.max(0.25, project.bars * 4 - original.start), original.duration + dx));
           } else {
@@ -177,13 +206,14 @@ function gridClick(event) {
   const columns = project.bars * 16;
   const col = Math.max(0, Math.min(columns - 1, Math.floor((event.clientX - rect.left) / (24 * zoom))));
   const row = Math.max(0, Math.min(84, Math.floor((event.clientY - rect.top) / 23)));
-  const snap = $("snap").value;
-  const divisions = snap === "1/4" ? 1 : snap === "1/8" ? 2 : 4;
-  const beat = Math.floor((col / 4) * divisions) / divisions;
+  const rawBeat = (event.clientX - rect.left) / (24 * zoom * 4);
+  const beat = Math.max(0, quantizeBeat(rawBeat));
+  const snapStep = getSnapStep();
+  const noteDuration = snapStep === null ? 1 : snapStep;
   project.notes.push({
     pitch: 96 - row,
     start: beat,
-    duration: 1 / divisions,
+    duration: noteDuration,
     velocity: 88,
     track: activeTrack
   });
@@ -242,6 +272,8 @@ function preview() {
 }
 
 $("generateBtn").addEventListener("click", generate);
+$("key").addEventListener("change", renderRoll);
+$("scale").addEventListener("change", renderRoll);
 $("exportBtn").addEventListener("click", exportMidi);
 $("noteGrid").addEventListener("click", gridClick);
 document.querySelectorAll(".track-tab").forEach(tab => {
