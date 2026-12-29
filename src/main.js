@@ -21,6 +21,12 @@ function createWindow() {
   win.loadFile(path.join(__dirname, "../index.html"));
 }
 
+ipcMain.handle("soundfont:load", async () => {
+  const soundfontPath = path.join(__dirname, "../FluidR3Mono_GM.sf3");
+  const soundfont = fs.readFileSync(soundfontPath);
+  return Uint8Array.from(soundfont).buffer;
+});
+
 ipcMain.handle("midi:save", async (_event, bytes) => {
   if (!Array.isArray(bytes) || bytes.length === 0) {
     return { success: false, message: "No hay datos MIDI para exportar." };
