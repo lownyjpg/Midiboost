@@ -155,3 +155,7 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# Generated sampled-piano renderer assets
+src/renderer.bundle.js
+src/spessasynth_processor.min.js
