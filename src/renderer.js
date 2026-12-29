@@ -208,7 +208,7 @@ function drawSample(){
  const data=sampleBuffer.getChannelData(0),step=Math.max(1,Math.floor(data.length/w)),mid=h/2,l=sampleSelection.start*w,rr=sampleSelection.end*w;
  x.fillStyle="#292d33";x.fillRect(0,0,l,h);x.fillRect(rr,0,w-rr,h);x.strokeStyle="#8bdcff";x.lineWidth=Math.max(1,d);x.beginPath();
  for(let px=0;px<w;px++){let mn=1,mx=-1;for(let i=px*step;i<Math.min(data.length,(px+1)*step);i++){mn=Math.min(mn,data[i]);mx=Math.max(mx,data[i]);}x.moveTo(px+.5,mid-mx*h*.43);x.lineTo(px+.5,mid-mn*h*.43);}x.stroke();
- x.fillStyle="rgba(255,255,255,.08)";x.fillRect(l,0,rr-l,h);x.strokeStyle="#fff";x.strokeRect(l+.5,.5,Math.max(1,rr-l-1),h-1);x.fillStyle="#fff";x.fillRect(l-2*d,0,4*d,h);x.fillRect(rr-2*d,0,4*d,h);
+ x.fillStyle="rgba(255,255,255,.08)";x.fillRect(l,0,rr-l,h);x.strokeStyle="#fff";x.strokeRect(l+.5,.5,Math.max(1,rr-l-1),h-1);x.fillStyle="#fff";x.fillRect(l-3*d,0,6*d,h);x.fillRect(rr-3*d,0,6*d,h);x.fillRect(l-5*d, h*.42,10*d,h*.16);x.fillRect(rr-5*d,h*.42,10*d,h*.16);
 }
 function selectSample(a,b){let lo=Math.max(0,Math.min(1,Math.min(a,b))),hi=Math.max(0,Math.min(1,Math.max(a,b)));if(hi-lo<.005)hi=Math.min(1,lo+.005);sampleSelection={start:lo,end:hi};drawSample();sampleInfo();}
 function detectBpm(buffer,start,end){
