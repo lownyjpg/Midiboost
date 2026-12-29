@@ -1,13 +1,9 @@
-import { WorkletSynthesizer } from "spessasynth_lib";
-
 const $ = (id) => document.getElementById(id);
 
 let activeTrack = "chords";
 let project = { notes: [], chords: [], bpm: 150, bars: 4 };
 let zoom = 1;
 let audioContext = null;
-let synthesizer = null;
-let synthLoading = null;
 let playTimer = null;
 let activeOscillators = [];
 let remainingOscillators = 0;
@@ -239,58 +235,36 @@ async function exportMidi() {
 
 let playbackCycleId = 0;
 
-async function ensurePianoEngine() {
-  if (synthesizer) return synthesizer;
-  if (synthLoading) return synthLoading;
-
-  synthLoading = (async () => {
-    const AudioContext = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContext) throw new Error("Este sistema no soporta Web Audio.");
-    audioContext = audioContext || new AudioContext();
-
-    await audioContext.audioWorklet.addModule(
-      new URL("./spessasynth_processor.min.js", import.meta.url)
-    );
-
-    const synth = new WorkletSynthesizer(audioContext);
-    await synth.isReady;
-    const soundFont = await window.midiBoost.loadSoundfont();
-    await synth.soundBankManager.addSoundBank(soundFont, "main");
-    synth.connect(audioContext.destination);
-    synth.programChange(0, 0); // Acoustic Grand Piano
-    synthesizer = synth;
-    return synthesizer;
-  })();
-
-  try {
-    return await synthLoading;
-  } catch (error) {
-    synthLoading = null;
-    throw error;
-  }
-}
-
 function startPlaybackCycle(cycleStart = audioContext.currentTime + 0.05) {
-  if (!project.notes.length || !audioContext || !synthesizer) return;
+  if (!project.notes.length || !audioContext) return;
   const cycleId = ++playbackCycleId;
   const secondsPerBeat = 60 / project.bpm;
   const cycleDuration = project.bars * 4 * secondsPerBeat;
 
-  project.notes.forEach(note => {
-    const start = cycleStart + note.start * secondsPerBeat;
-    const end = Math.min(cycleStart + cycleDuration, start + note.duration * secondsPerBeat);
-    const velocity = Math.max(1, Math.min(127, Math.round(note.velocity || 88)));
-    synthesizer.noteOn(0, note.pitch, velocity, { time: start });
-    synthesizer.noteOff(0, note.pitch, { time: Math.max(start + 0.03, end) });
-  });
-
-  const trackClock = (clock, onFinish = null) => {
-    activeOscillators.push(clock);
-    clock.onended = () => {
-      activeOscillators = activeOscillators.filter(item => item !== clock);
+  const trackOscillator = (osc, onFinish = null) => {
+    activeOscillators.push(osc);
+    osc.onended = () => {
+      activeOscillators = activeOscillators.filter(item => item !== osc);
       if (onFinish) onFinish();
     };
   };
+
+  project.notes.forEach(note => {
+    const osc = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    const start = cycleStart + note.start * secondsPerBeat;
+    const end = Math.min(cycleStart + cycleDuration, start + note.duration * secondsPerBeat);
+    osc.type = "triangle";
+    osc.frequency.value = 440 * Math.pow(2, (note.pitch - 69) / 12);
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(0.09, start + 0.018);
+    gain.gain.exponentialRampToValueAtTime(0.0001, end + 0.12);
+    osc.connect(gain);
+    gain.connect(audioContext.destination);
+    osc.start(start);
+    osc.stop(end + 0.13);
+    trackOscillator(osc);
+  });
 
   const scheduleSilentClock = (when, onFinish) => {
     const clock = audioContext.createOscillator();
@@ -300,18 +274,19 @@ function startPlaybackCycle(cycleStart = audioContext.currentTime + 0.05) {
     silence.connect(audioContext.destination);
     clock.start(when);
     clock.stop(when + 0.001);
-    trackClock(clock, onFinish);
+    trackOscillator(clock, onFinish);
   };
 
   // Schedule the next pass 120 ms before the bar boundary.
+  // Its notes are placed at the exact boundary, avoiding a late JS restart.
   scheduleSilentClock(cycleStart + Math.max(0.01, cycleDuration - 0.12), () => {
     if (cycleId === playbackCycleId && loopEnabled) {
       startPlaybackCycle(cycleStart + cycleDuration);
     }
   });
 
-  // Let the piano's natural release tail finish before resetting the transport.
-  scheduleSilentClock(cycleStart + cycleDuration + 1.2, () => {
+  // Keep playback active through the final note tail when loop is off.
+  scheduleSilentClock(cycleStart + cycleDuration + 0.14, () => {
     if (cycleId !== playbackCycleId || loopEnabled) return;
     activeOscillators = [];
     $("playBtn").textContent = "▶";
@@ -328,27 +303,20 @@ async function preview() {
     } else if (audioContext.state === "suspended") {
       await audioContext.resume();
       $("playBtn").textContent = "Ⅱ";
-      setStatus(loopEnabled ? "Playing · Loop enabled" : "Playing acoustic piano");
+      setStatus(loopEnabled ? "Playing · Loop enabled" : "Playing basic preview");
     }
     return;
   }
   if (!project.notes.length) return;
-  try {
-    setStatus("Loading acoustic piano...");
-    await ensurePianoEngine();
-    await audioContext.resume();
-    startPlaybackCycle();
-    $("playBtn").textContent = "Ⅱ";
-    setStatus(loopEnabled ? "Playing · Loop enabled" : "Playing acoustic piano");
-    clearTimeout(playTimer);
-  } catch (error) {
-    console.error("Piano engine error:", error);
-    setStatus("Piano load error · Check soundfont and restart");
-    $("playBtn").textContent = "▶";
-  }
+  const AudioContext = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContext) return;
+  audioContext = audioContext || new AudioContext();
+  await audioContext.resume();
+  startPlaybackCycle();
+  $("playBtn").textContent = "Ⅱ";
+  setStatus(loopEnabled ? "Playing · Loop enabled" : "Playing basic preview");
+  clearTimeout(playTimer);
 }
-
-
 
 $("generateBtn").addEventListener("click", generate);
 $("key").addEventListener("change", renderRoll);
