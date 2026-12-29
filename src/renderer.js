@@ -579,8 +579,32 @@ function initHardwareKnobs() {
       writeValue(next);
     });
 
-    config.source.addEventListener("change", () => paint(readValue()));
+    config.source.addEventListener("change", () => {
+      const value = readValue();
+      paint(value);
+      if (name === "bpm" && $("bpmManual")) $("bpmManual").value = String(value);
+    });
+
+    if (name === "bpm" && $("bpmManual")) {
+      const manual = $("bpmManual");
+      manual.addEventListener("input", () => {
+        const typed = Number(manual.value);
+        if (manual.value !== "" && Number.isFinite(typed) && typed >= config.min && typed <= config.max) {
+          config.source.value = String(Math.round(typed));
+          paint(Math.round(typed));
+        }
+      });
+      manual.addEventListener("change", () => {
+        const typed = Number(manual.value);
+        const value = Math.max(config.min, Math.min(config.max, Number.isFinite(typed) && manual.value !== "" ? Math.round(typed) : readValue()));
+        config.source.value = String(value);
+        manual.value = String(value);
+        config.source.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+    }
+
     paint(readValue());
+    if (name === "bpm" && $("bpmManual")) $("bpmManual").value = String(readValue());
   });
 }
 
