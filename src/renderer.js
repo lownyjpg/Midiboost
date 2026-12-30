@@ -69,7 +69,7 @@ function renderRoll() {
   keys.innerHTML = "";
   grid.innerHTML = "";
   const cellWidth = 24 * zoom;
-  const contentWidth = Math.max(900, totalColumns * cellWidth);
+  const contentWidth = Math.max(1, totalColumns * cellWidth);
   $("rollContent").style.width = contentWidth + "px";
   $("rollContent").style.minWidth = contentWidth + "px";
   grid.style.width = contentWidth + "px";
