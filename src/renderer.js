@@ -242,10 +242,33 @@ async function exportMidi() {
     setStatus("Generate a progression or add notes before exporting");
     return;
   }
-  const bytes = MidiFile.encode(project);
-  const result = await window.midiBoost.saveMidi(bytes);
-  if (result && result.success) setStatus("MIDI exported successfully");
-  else if (result && result.message) setStatus("Export error: " + result.message);
+
+  try {
+    const bytes = MidiFile.encode(project);
+
+    // Electron uses its native Save dialog; browsers download the MIDI directly.
+    if (window.midiBoost && typeof window.midiBoost.saveMidi === "function") {
+      const result = await window.midiBoost.saveMidi(bytes);
+      if (result && result.success) setStatus("MIDI exported successfully");
+      else if (result && result.canceled) setStatus("MIDI export canceled");
+      else if (result && result.message) setStatus("Export error: " + result.message);
+      return;
+    }
+
+    const midiBlob = new Blob([new Uint8Array(bytes)], { type: "audio/midi" });
+    const downloadUrl = URL.createObjectURL(midiBlob);
+    const link = document.createElement("a");
+    link.href = downloadUrl;
+    link.download = "MidiBoost.mid";
+    link.style.display = "none";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+    setStatus("MIDI download started");
+  } catch (error) {
+    setStatus("Export error: " + (error && error.message ? error.message : "Unable to create MIDI file"));
+  }
 }
 
 let playbackCycleId = 0;
