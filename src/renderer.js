@@ -644,5 +644,9 @@ function initHardwareKnobs() {
 initHardwareKnobs();
 
 project.bars = getSettings().bars;
-fitRollToBars();
 generate();
+// Fit after the first layout pass so the scroll area has its real width.
+requestAnimationFrame(() => {
+  fitRollToBars();
+  renderRoll();
+});
