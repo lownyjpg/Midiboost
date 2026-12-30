@@ -502,12 +502,20 @@ $("rollScroll").addEventListener("contextmenu", event => {
   if (panState) event.preventDefault();
 });
 
+function fitRollToBars() {
+  const visibleWidth = $("rollScroll").clientWidth;
+  const totalColumns = project.bars * 16;
+  if (visibleWidth > 0 && totalColumns > 0) {
+    zoom = Math.max(0.4, Math.min(1, visibleWidth / (totalColumns * 24)));
+  }
+}
+
 function setZoom(nextZoom, anchorX = null) {
   const scroller = $("rollScroll");
   const oldWidth = $("rollContent").getBoundingClientRect().width;
   const anchor = anchorX === null ? scroller.clientWidth / 2 : anchorX;
   const ratio = oldWidth > 0 ? (scroller.scrollLeft + anchor) / oldWidth : 0;
-  zoom = Math.max(0.6, Math.min(3, Math.round(nextZoom * 100) / 100));
+  zoom = Math.max(0.4, Math.min(3, Math.round(nextZoom * 100) / 100));
   renderRoll();
   const newWidth = $("rollContent").getBoundingClientRect().width;
   scroller.scrollLeft = Math.max(0, ratio * newWidth - anchor);
@@ -635,4 +643,6 @@ function initHardwareKnobs() {
 
 initHardwareKnobs();
 
+project.bars = getSettings().bars;
+fitRollToBars();
 generate();
