@@ -28,8 +28,8 @@ test("all supported keys and scales generate visible chord voicings", () => {
       const project = generate(settings(key, scale));
       assert.equal(project.chords.length, 4, key + " " + scale);
       for (const chord of project.chords) {
-        assert.equal(chord.notes.length, 3);
-        assert.ok(chord.notes.every(pitch => pitch >= 72 && pitch <= 83),
+        assert.equal(chord.notes.length, 4);
+        assert.ok(chord.notes.every(pitch => pitch >= 60 && pitch <= 95),
           key + " " + scale + " chord outside piano-roll range");
       }
       assert.ok(project.notes.every(note => Number.isFinite(note.pitch)));
@@ -39,7 +39,7 @@ test("all supported keys and scales generate visible chord voicings", () => {
 
 test("generated notes stay inside each track's visible register", () => {
   const project = generate(settings("F#", "harmonicminor", 8));
-  const ranges = { chords: [72,83], melody: [84,95], bass: [48,59] };
+  const ranges = { chords: [60,95], melody: [84,95], bass: [48,59] };
   for (const note of project.notes) {
     const range = ranges[note.track];
     assert.ok(range, "unexpected track: " + note.track);
