@@ -503,10 +503,13 @@ $("rollScroll").addEventListener("contextmenu", event => {
 });
 
 function fitRollToBars() {
-  const visibleWidth = $("rollScroll").clientWidth;
+  const scroller = $("rollScroll");
+  const visibleWidth = scroller.getBoundingClientRect().width;
   const totalColumns = project.bars * 16;
   if (visibleWidth > 0 && totalColumns > 0) {
-    zoom = Math.max(0.4, Math.min(1, visibleWidth / (totalColumns * 24)));
+    // Use the actual visible grid width, leaving a tiny safety margin
+    // so the last bar is never clipped by borders or fractional pixels.
+    zoom = Math.max(0.1, Math.min(3, (visibleWidth - 2) / (totalColumns * 24)));
   }
 }
 
@@ -529,7 +532,21 @@ $("rollScroll").addEventListener("wheel", event => {
   const intensity = event.deltaMode === 1 ? 0.16 : event.deltaMode === 2 ? 0.3 : 0.1;
   setZoom(zoom + direction * intensity, event.clientX - bounds.left);
 }, { passive: false });
-$("bars").addEventListener("change", () => { project.bars = getSettings().bars; renderRoll(); });
+$("bars").addEventListener("change", () => {
+  project.bars = getSettings().bars;
+  fitRollToBars();
+  renderRoll();
+});
+
+let fitResizeFrame = 0;
+window.addEventListener("resize", () => {
+  if (fitResizeFrame) cancelAnimationFrame(fitResizeFrame);
+  fitResizeFrame = requestAnimationFrame(() => {
+    fitResizeFrame = 0;
+    fitRollToBars();
+    renderRoll();
+  });
+});
 
 /* Hardware-style rotary controls, linked to the original generator inputs. */
 function initHardwareKnobs() {
@@ -645,8 +662,10 @@ initHardwareKnobs();
 
 project.bars = getSettings().bars;
 generate();
-// Fit after the first layout pass so the scroll area has its real width.
-requestAnimationFrame(() => {
+// Fit after layout and once the document has completed loading.
+const applyInitialFit = () => {
   fitRollToBars();
   renderRoll();
-});
+};
+requestAnimationFrame(applyInitialFit);
+window.addEventListener("load", applyInitialFit, { once: true });
