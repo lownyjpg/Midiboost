@@ -567,3 +567,13 @@ footer{padding:5px 2px}
   .settings-grid .stacked-setting{min-height:100px}
   .bass-mode-control{margin-left:0}
 }
+
+
+/* Keep selected-scale notes visibly celeste across all keyboard themes. */
+.piano-key.scale-note,
+.piano-key.black.scale-note{
+  background:#17465b!important;
+  color:#b9edff!important;
+  border-bottom-color:#4b9cba!important;
+  box-shadow:inset -3px 0 0 #62d7ff!important;
+}
